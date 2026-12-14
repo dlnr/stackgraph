@@ -47,6 +47,59 @@ const DEPTH_LABELS = {
   3: { label: "Core / Daily", full: "03 Core / Daily", desc: "Primary craft & architecture ownership" },
 };
 
+const DISCIPLINE_SCOPE = {
+  "frontend-systems": {
+    owns: "browser architecture, semantic HTML/CSS, accessibility, and design-system ergonomics",
+    excludes: "Kubernetes clusters, database tuning, or on-call backend pagers",
+  },
+  "backend-services": {
+    owns: "service boundaries, relational schema integrity, API reliability, and production telemetry",
+    excludes: "CSS design systems, brand layouts, or pixel-level UI animations",
+  },
+  "platform-sre": {
+    owns: "paved-road cloud primitives, deployment pipelines, and reliability SLOs",
+    excludes: "customer-facing product UIs or marketing funnels",
+  },
+  "data-engineer": {
+    owns: "batch/streaming ingestion, dimensional modeling, and data quality contracts",
+    excludes: "frontend SPAs, visual design systems, or mobile app store releases",
+  },
+  "security-appsec": {
+    owns: "threat modeling, auth architecture, and automated CI security guardrails",
+    excludes: "routine product feature backlogs or UI layout work",
+  },
+  "mobile-engineer": {
+    owns: "native client architecture, offline-first persistence, accessibility, and store releases",
+    excludes: "backend database clusters or cloud infrastructure administration",
+  },
+  "ai-ml-systems": {
+    owns: "model serving, evaluation harnesses, inference latency, and retrieval pipelines",
+    excludes: "general frontend styling or unrelated CRUD back-office apps",
+  },
+  "qa-automation": {
+    owns: "E2E test harnesses, contract testing, release confidence, and quality telemetry",
+    excludes: "production infrastructure ops or owning feature design specs",
+  },
+};
+
+const SENIORITY_SCOPE = {
+  junior: "delivers well-scoped tasks with active mentorship",
+  mid: "delivers independently within a clear surface",
+  senior: "owns technical trade-offs, quality bars, and mentoring",
+  staff: "sets multi-team architecture, standards, and risk reduction",
+  principal: "drives org-wide technical direction and multi-year system bets",
+  lead: "aligns hands-on delivery and architectural decisions across the team",
+};
+
+const TOPOLOGY_SCOPE = {
+  platform: "inside a platform team building shared internal foundations",
+  "stream-aligned": "inside a stream-aligned squad shipping a customer value stream",
+  enabling: "inside an enabling team coaching delivery squads",
+  "complicated-subsystem": "inside a specialist subsystem team with deep domain focus",
+  startup: "in an early-stage startup with pragmatic, explicit boundaries",
+  regulated: "in a regulated environment with strict compliance and reliability bars",
+};
+
 // Neutral, unopinionated palettes for candidate-facing vacancy exports
 const EXPORT_PALETTES = {
   light: {
@@ -100,6 +153,7 @@ const stackTableEl = document.getElementById("stack-table");
 const mermaidPreviewEl = document.getElementById("mermaid-preview");
 const announcer = document.getElementById("live-announcer");
 const fullstackNudge = document.getElementById("fullstack-nudge");
+const roleScopeNote = document.getElementById("role-scope-note");
 const specificityVerdictEl = document.getElementById("specificity-verdict");
 const specificityMeterEl = document.getElementById("specificity-meter");
 const specificitySummaryEl = document.getElementById("specificity-summary");
@@ -721,7 +775,7 @@ function renderStandaloneExportSvg(state, diag, palette) {
     <polygon points="234,17.5 240,23.5 234,29.5 228,23.5" fill="${palette.expo}"/>
     <text x="247" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Exposure</text>
 
-    <text x="${width - 28}" y="27.5" text-anchor="end" font-family='${SANS_FONT}' font-size="11" font-weight="500" fill="${palette.muted}">StackGraph · Niels Roozemond</text>
+    <text x="${width - 28}" y="27.5" text-anchor="end" font-family='${SANS_FONT}' font-size="11" font-weight="500" fill="${palette.muted}">StackGraph</text>
   </g>
 </svg>`,
   };
@@ -773,7 +827,7 @@ function buildMermaidGraph(state, palette) {
   );
 
   const lines = [
-    `%% Tech Stack Overview (Generated with StackGraph — Apache-2.0, by Niels Roozemond)`,
+    `%% Tech Stack Overview (Generated with StackGraph)`,
     `flowchart LR`,
     `  role["${roleLabel}"]:::role`,
   ];
@@ -836,7 +890,7 @@ function buildMarkdownSnippet(state, mermaidCode) {
     "| :--- | :--- | :--- |",
     rows,
     "",
-    `Generated with StackGraph (Apache-2.0, by Niels Roozemond)`,
+    `Generated with StackGraph`,
   ].join("\n");
 }
 
@@ -847,6 +901,29 @@ function syncExportDialog(state) {
   if (mermaidArea) mermaidArea.value = lastRenderedMermaid;
   if (mdArea) mdArea.value = buildMarkdownSnippet(state, lastRenderedMermaid);
   if (svgArea) svgArea.value = lastRenderedSvg;
+}
+
+function renderScopeBoundary(state) {
+  if (!roleScopeNote) return;
+  const track = DISCIPLINE_SCOPE[state.discipline] || DISCIPLINE_SCOPE["frontend-systems"];
+  const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
+  const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
+  const seniorPhrase = SENIORITY_SCOPE[state.seniority] || "";
+  const topoPhrase = TOPOLOGY_SCOPE[state.topology] || "";
+
+  const coreDomains = [...new Set(state.layers.filter((l) => l.depth === 3).map((l) => l.domainLabel))];
+  const coreClause =
+    coreDomains.length > 0
+      ? ` Daily core focus: ${coreDomains.join(", ")}.`
+      : " Mark 1–3 layers as Core / Daily to anchor this role.";
+
+  const strong = document.createElement("strong");
+  strong.textContent = `Scope Boundary (${state.title} · ${seniorLabel} · ${topoLabel}):`;
+
+  const span = document.createElement("span");
+  span.textContent = `Owns ${track.owns} — ${seniorPhrase} ${topoPhrase}.${coreClause} Does NOT own ${track.excludes}.`;
+
+  roleScopeNote.replaceChildren(strong, span);
 }
 
 // ==========================================================================
@@ -862,6 +939,8 @@ function renderAll() {
   if (fullstackNudge) {
     fullstackNudge.hidden = !diag.vagueTitle;
   }
+
+  renderScopeBoundary(state);
 
   if (specificityVerdictEl) {
     specificityVerdictEl.textContent = diag.verdictText;
