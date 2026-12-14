@@ -38,10 +38,10 @@ Then open `http://localhost:8080`.
 
 ## Deploying to GitHub Pages
 
-1. Push this repository to GitHub.
+1. Push this repository to GitHub (the `main` branch).
 2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`.
-4. `.nojekyll` is already included so static files are served directly.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) will automatically deploy on every push to `main` (and can also be triggered manually via **Actions → Deploy StackGraph to GitHub Pages → Run workflow**).
 
 ## License & Attribution
 
