@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>StackGraph — Visual Tech Stack Blueprints for Honest Vacancies</title>
+  <meta name="description" content="Stop hiring mythical 'fullstack' unicorns. Build and share a brutalist visual blueprint of the exact tech stack and depth your open IT role requires.">
+  <meta name="author" content="Niels Roozemond">
+  <meta name="htmx-config" content='{"defaultSwap":"innerMorph"}'>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1" integrity="sha384-Qp9rdC8H7EqOoX+nR0P3RPG2Noji+qdwJlGpfzwQJsfOpp3sGwIdSP9xO3+UlEhn" crossorigin="anonymous" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a href="#main-heading" class="skip-link">Skip to main content</a>
+
+  <header>
+    <a href="./">
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 64 64" fill="none">
+        <rect x="4" y="4" width="56" height="56" stroke="currentColor" stroke-width="5"/>
+        <polygon points="32,12 50,22 50,42 32,52 14,42 14,22" stroke="currentColor" stroke-width="3"/>
+        <polygon points="32,15 47,25 43,40 32,46 18,38 17,23" fill="var(--accent)" fill-opacity="0.35" stroke="var(--accent)" stroke-width="4"/>
+      </svg>
+      <span>StackGraph</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <a href="#builder">Builder</a>
+      <a href="#graph-preview">Graph</a>
+      <a href="#manifesto">Manifesto</a>
+      <button type="button" id="theme-toggle" class="theme-toggle">
+        <span class="icon-dark">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          </svg>
+          <span>Dark <span class="visually-hidden">theme — switch to dark theme</span></span>
+        </span>
+        <span class="icon-light">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+          </svg>
+          <span>Light <span class="visually-hidden">theme — switch to light theme</span></span>
+        </span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <header>
+      <p>Open-Source Hiring Blueprint Tool · Apache-2.0</p>
+      <h1 id="main-heading" tabindex="-1">Stop hiring "fullstack" unicorns. Graph the real stack.</h1>
+      <p>
+        There is no such thing as a fullstack engineer in today's software landscape.
+        Replace vague buzzword lists with a specific, high-contrast visual blueprint so candidates immediately see the real environment, primary domains, and expected depth before they apply.
+      </p>
+      <dl>
+        <div>
+          <dt>01 Specific</dt>
+          <dd>Real engineering tracks, never catch-all wishlists</dd>
+        </div>
+        <div>
+          <dt>02 Honest Depth</dt>
+          <dd>Separates daily core work from nice-to-have exposure</dd>
+        </div>
+        <div>
+          <dt>03 Portable</dt>
+          <dd>Export PNG &amp; SVG images, Mermaid graphs, Markdown, or a stateful URL</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="preset-bar">
+      <header>
+        <h2 id="presets-heading">Start From a Specific Role Blueprint</h2>
+        <p>Loaded as semantic HTML partials via HTMX v4 — customize every layer below.</p>
+      </header>
+      <nav aria-label="Role blueprints"
+           hx-target:inherited="#stack-layers"
+           hx-swap:inherited="innerMorph"
+           hx-disable:inherited="this"
+           hx-indicator:inherited="#preset-loading"
+           hx-status:404="target:#live-announcer swap:innerHTML"
+           hx-status:5xx="target:#live-announcer swap:innerHTML">
+        <button type="button" data-preset="frontend-systems" aria-pressed="true" hx-get="./partials/presets/frontend-systems.html">Frontend Systems</button>
+        <button type="button" data-preset="backend-services" aria-pressed="false" hx-get="./partials/presets/backend-services.html">Backend Services</button>
+        <button type="button" data-preset="platform-sre" aria-pressed="false" hx-get="./partials/presets/platform-sre.html">Platform &amp; SRE</button>
+        <button type="button" data-preset="data-engineer" aria-pressed="false" hx-get="./partials/presets/data-engineer.html">Data &amp; Analytics</button>
+        <button type="button" data-preset="security-appsec" aria-pressed="false" hx-get="./partials/presets/security-appsec.html">AppSec &amp; Trust</button>
+        <button type="button" data-preset="mobile-engineer" aria-pressed="false" hx-get="./partials/presets/mobile-engineer.html">Mobile Systems</button>
+        <span id="preset-loading" class="htmx-indicator" aria-hidden="true">Loading blueprint…</span>
+      </nav>
+    </section>
+
+    <div class="workspace">
+      <section id="builder">
+        <form id="stack-form" aria-labelledby="builder-heading" action="#graph-preview" method="GET">
+          <h2 id="builder-heading">1. Define the Real Role</h2>
+
+          <fieldset>
+            <legend>Vacancy Profile</legend>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="role-title">Specific Role Title <span aria-hidden="true">*</span></label>
+                <small id="role-title-hint">Name the actual craft (e.g. Frontend Systems, Backend Go, Platform SRE).</small>
+                <input type="text" id="role-title" name="role_title" value="Senior Frontend Systems Engineer" aria-describedby="role-title-hint" required maxlength="90" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="role-org">Team or Organization</label>
+                <small id="role-org-hint">Tell candidates which team or domain they will join.</small>
+                <input type="text" id="role-org" name="role_org" value="Design Platform Team" aria-describedby="role-org-hint" maxlength="70" enterkeyhint="next">
+              </div>
+            </div>
+
+            <aside id="fullstack-nudge" role="note" hidden>
+              <strong>Hold on — "Fullstack" detected.</strong>
+              <span>Modern stacks span dozens of deep specialties. Rename this title to the primary craft and reserve <code>03 Core / Daily</code> for the 2–3 domains this person will truly own.</span>
+            </aside>
+
+            <div class="field">
+              <label for="role-discipline">Primary Engineering Track</label>
+              <select id="role-discipline" name="role_discipline" required>
+                <button type="button">
+                  <selectedcontent></selectedcontent>
+                </button>
+                <option value="frontend-systems" selected>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="2" y="3" width="20" height="15"/><path d="M2 8h20M8 21h8M12 18v3"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Frontend Systems Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Browser architecture, design systems, accessibility, client perf</span>
+                  </span>
+                </option>
+                <option value="backend-services">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/><path d="M7 7h2M7 17h2"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Backend Services Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">APIs, domain services, relational/event data, distributed systems</span>
+                  </span>
+                </option>
+                <option value="platform-sre">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Platform &amp; SRE Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Cloud infrastructure, Kubernetes, IaC, CI/CD, reliability SLOs</span>
+                  </span>
+                </option>
+                <option value="data-engineer">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Data &amp; Analytics Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Pipelines, warehouses, SQL modeling, data contracts &amp; lineage</span>
+                  </span>
+                </option>
+                <option value="security-appsec">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Application Security Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Threat modeling, IAM/OIDC, CI security gates, AppSec reviews</span>
+                  </span>
+                </option>
+                <option value="mobile-engineer">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="6" y="2" width="12" height="20"/><path d="M10 18h4M6 6h12"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Mobile Systems Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Native iOS/Android, offline sync, mobile CI, accessibility</span>
+                  </span>
+                </option>
+                <option value="ai-ml-systems">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">AI &amp; ML Infrastructure Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">Model serving, evaluation suites, inference latency, pipelines</span>
+                  </span>
+                </option>
+                <option value="qa-automation">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                  <span class="option-copy">
+                    <span class="option-title">Quality &amp; Test Systems Engineer<span class="visually-hidden">. </span></span>
+                    <span class="option-desc">E2E harnesses, contract testing, release confidence, chaos testing</span>
+                  </span>
+                </option>
+              </select>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="role-seniority">Seniority Band</label>
+                <select id="role-seniority" name="role_seniority" required>
+                  <button type="button">
+                    <selectedcontent></selectedcontent>
+                  </button>
+                  <option value="junior">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="16" width="16" height="4"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Junior / Associate<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Guided execution with active mentorship</span>
+                    </span>
+                  </option>
+                  <option value="mid">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="16" width="16" height="4"/><rect x="4" y="10" width="16" height="4"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Mid-Level Engineer<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Independent delivery within a defined service or UI surface</span>
+                    </span>
+                  </option>
+                  <option value="senior" selected>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="16" width="16" height="4"/><rect x="4" y="10" width="16" height="4"/><rect x="4" y="4" width="16" height="4"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Senior Engineer<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Owns technical trade-offs, quality bars, and team mentoring</span>
+                    </span>
+                  </option>
+                  <option value="staff">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,3 21,9 12,15 3,9"/><path d="M3 15l9 6 9-6"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Staff Engineer<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Multi-team architecture, standards, and risk reduction</span>
+                    </span>
+                  </option>
+                  <option value="principal">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 22,12 12,22 2,12"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Principal Engineer<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Org-wide technical direction and multi-year system bets</span>
+                    </span>
+                  </option>
+                  <option value="lead">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="8.5" y="14" width="7" height="7"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Tech Lead<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Hands-on delivery leadership and architectural alignment</span>
+                    </span>
+                  </option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="role-topology">Team Topology &amp; Environment</label>
+                <select id="role-topology" name="role_topology" required>
+                  <button type="button">
+                    <selectedcontent></selectedcontent>
+                  </button>
+                  <option value="platform" selected>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="14" width="18" height="6"/><path d="M7 14V6h10v8"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Platform Team<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Builds internal tools, paved roads, and shared foundations</span>
+                    </span>
+                  </option>
+                  <option value="stream-aligned">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Stream-Aligned Product Team<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Cross-functional squad shipping a single customer value stream</span>
+                    </span>
+                  </option>
+                  <option value="enabling">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Enabling Specialist Team<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Coaches delivery teams on deep skills (a11y, security, perf)</span>
+                    </span>
+                  </option>
+                  <option value="complicated-subsystem">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16"/><rect x="9" y="9" width="6" height="6"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Complicated-Subsystem Team<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Deep domain focus (compilers, ML engines, data pipelines)</span>
+                    </span>
+                  </option>
+                  <option value="startup">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 21,21 12,16 3,21"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Early-Stage Startup<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Small team, high ambiguity, pragmatic scope boundaries</span>
+                    </span>
+                  </option>
+                  <option value="regulated">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg>
+                    <span class="option-copy">
+                      <span class="option-title">Public / Regulated Enterprise<span class="visually-hidden">. </span></span>
+                      <span class="option-desc">Strict compliance, long-lived systems, high reliability</span>
+                    </span>
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <aside id="role-scope-note" class="manifesto-callout" role="note">
+              <strong>Scope Boundary (Senior Frontend Systems Engineer):</strong>
+              <span>Owns browser architecture, semantic HTML/CSS, accessibility, and design-system ergonomics. Does NOT own Kubernetes clusters, database tuning, or on-call backend pagers.</span>
+            </aside>
+          </fieldset>
+
+          <fieldset>
+            <legend>Stack Layers &amp; Expected Depth</legend>
+
+            <div id="stack-layers">
+              <!-- Initial Frontend Systems blueprint layers (also loadable via HTMX v4 presets) -->
+              <article class="layer-card" id="layer-card-1" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 01</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 1">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-1">Engineering Domain</label>
+                    <select id="layer-domain-1" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-1">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-1" name="layer_tech" value="Semantic HTML5, Modern CSS, Web Components, WCAG 2.2 AA" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="next">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 01</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-1-1"><input type="radio" id="layer-depth-1-1" name="layer_depth_1" value="1"><span>01 Exposure</span></label>
+                    <label for="layer-depth-1-2"><input type="radio" id="layer-depth-1-2" name="layer_depth_1" value="2"><span>02 Working</span></label>
+                    <label for="layer-depth-1-3"><input type="radio" id="layer-depth-1-3" name="layer_depth_1" value="3" checked><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+
+              <article class="layer-card" id="layer-card-2" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 02</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 2">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-2">Engineering Domain</label>
+                    <select id="layer-domain-2" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-2">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-2" name="layer_tech" value="TypeScript 5, ES2025, HTMX v4" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="next">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 02</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-2-1"><input type="radio" id="layer-depth-2-1" name="layer_depth_2" value="1"><span>01 Exposure</span></label>
+                    <label for="layer-depth-2-2"><input type="radio" id="layer-depth-2-2" name="layer_depth_2" value="2"><span>02 Working</span></label>
+                    <label for="layer-depth-2-3"><input type="radio" id="layer-depth-2-3" name="layer_depth_2" value="3" checked><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+
+              <article class="layer-card" id="layer-card-3" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 03</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 3">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-3">Engineering Domain</label>
+                    <select id="layer-domain-3" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-3">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-3" name="layer_tech" value="Playwright E2E, Core Web Vitals, Accessibility Audits" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="next">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 03</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-3-1"><input type="radio" id="layer-depth-3-1" name="layer_depth_3" value="1"><span>01 Exposure</span></label>
+                    <label for="layer-depth-3-2"><input type="radio" id="layer-depth-3-2" name="layer_depth_3" value="2"><span>02 Working</span></label>
+                    <label for="layer-depth-3-3"><input type="radio" id="layer-depth-3-3" name="layer_depth_3" value="3" checked><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+
+              <article class="layer-card" id="layer-card-4" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 04</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 4">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-4">Engineering Domain</label>
+                    <select id="layer-domain-4" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-4">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-4" name="layer_tech" value="HTTP Caching, REST/Hypermedia Contracts, Auth Sessions" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="next">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 04</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-4-1"><input type="radio" id="layer-depth-4-1" name="layer_depth_4" value="1"><span>01 Exposure</span></label>
+                    <label for="layer-depth-4-2"><input type="radio" id="layer-depth-4-2" name="layer_depth_4" value="2" checked><span>02 Working</span></label>
+                    <label for="layer-depth-4-3"><input type="radio" id="layer-depth-4-3" name="layer_depth_4" value="3"><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+
+              <article class="layer-card" id="layer-card-5" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 05</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 5">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-5">Engineering Domain</label>
+                    <select id="layer-domain-5" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-5">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-5" name="layer_tech" value="GitHub Actions, Preview Environments, Bundle Budgets" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="next">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 05</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-5-1"><input type="radio" id="layer-depth-5-1" name="layer_depth_5" value="1"><span>01 Exposure</span></label>
+                    <label for="layer-depth-5-2"><input type="radio" id="layer-depth-5-2" name="layer_depth_5" value="2" checked><span>02 Working</span></label>
+                    <label for="layer-depth-5-3"><input type="radio" id="layer-depth-5-3" name="layer_depth_5" value="3"><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+
+              <article class="layer-card" id="layer-card-6" data-layer-card>
+                <header>
+                  <span data-layer-index>Layer 06</span>
+                  <button type="button" data-variant="danger" data-remove-layer aria-label="Remove stack layer 6">Remove</button>
+                </header>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="layer-domain-6">Engineering Domain</label>
+                    <select id="layer-domain-6" name="layer_domain" required>
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="languages"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" stroke-width="2"/><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 8l-2 8" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Languages &amp; Runtime<span class="visually-hidden">. </span></span><span class="option-desc">Core programming languages, type systems, runtimes</span></span></option>
+                      <option value="frontend"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="3" width="20" height="15" stroke-width="2"/><path d="M2 8h20M8 21h8M12 18v3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">UI &amp; Frontend Systems<span class="visually-hidden">. </span></span><span class="option-desc">HTML, CSS, accessibility, browser APIs, components</span></span></option>
+                      <option value="apis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><circle cx="5" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="6" r="3" stroke-width="2"/><circle cx="19" cy="18" r="3" stroke-width="2"/><path d="M8 11l8-4M8 13l8 4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">APIs &amp; Architecture<span class="visually-hidden">. </span></span><span class="option-desc">HTTP/REST, GraphQL, gRPC, events, domain boundaries</span></span></option>
+                      <option value="data"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Data &amp; Persistence<span class="visually-hidden">. </span></span><span class="option-desc">SQL, relational modeling, warehouses, caches, queues</span></span></option>
+                      <option value="cloud"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 17h16v4H4zM6 10h12v7H6zM9 3h6v7H9z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Cloud &amp; Infrastructure<span class="visually-hidden">. </span></span><span class="option-desc">IaC, Kubernetes, networking, compute, Linux</span></span></option>
+                      <option value="delivery"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14M13 6l6 6-6 6M5 6v12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">CI/CD &amp; Delivery<span class="visually-hidden">. </span></span><span class="option-desc">Build pipelines, release engineering, containers, GitOps</span></span></option>
+                      <option value="quality"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Observability &amp; Quality<span class="visually-hidden">. </span></span><span class="option-desc">Testing strategy, telemetry, SLOs, performance</span></span></option>
+                      <option value="security" selected><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Security &amp; Identity<span class="visually-hidden">. </span></span><span class="option-desc">AuthN/AuthZ, AppSec, threat modeling, supply chain</span></span></option>
+                      <option value="mobile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20" stroke-width="2"/><path d="M10 18h4M6 6h12" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">Mobile &amp; Client Edge<span class="visually-hidden">. </span></span><span class="option-desc">iOS, Android, offline storage, native performance</span></span></option>
+                      <option value="ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg><span class="option-copy"><span class="option-title">AI &amp; ML Systems<span class="visually-hidden">. </span></span><span class="option-desc">Model serving, evaluation harnesses, pipelines, RAG</span></span></option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="layer-tech-6">Specific Stack &amp; Tools</label>
+                    <input type="text" id="layer-tech-6" name="layer_tech" value="CSP Headers, XSS Prevention, OAuth2/PKCE Flows" list="tech-suggestions" placeholder="e.g. PostgreSQL 17, Redis, Migrations" required maxlength="120" enterkeyhint="done">
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>Expected Depth for Layer 06</legend>
+                  <div class="radio-row">
+                    <label for="layer-depth-6-1"><input type="radio" id="layer-depth-6-1" name="layer_depth_6" value="1" checked><span>01 Exposure</span></label>
+                    <label for="layer-depth-6-2"><input type="radio" id="layer-depth-6-2" name="layer_depth_6" value="2"><span>02 Working</span></label>
+                    <label for="layer-depth-6-3"><input type="radio" id="layer-depth-6-3" name="layer_depth_6" value="3"><span>03 Core / Daily</span></label>
+                  </div>
+                </fieldset>
+              </article>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="add-layer-btn"
+                      hx-get="./partials/layer-row.html"
+                      hx-target="#stack-layers"
+                      hx-swap="beforeend"
+                      hx-disable="this">
+                + Add Stack Layer
+              </button>
+              <button type="submit">Generate &amp; Sync URL</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <aside id="graph-preview" class="graph-panel" aria-labelledby="graph-heading">
+        <header>
+          <h2 id="graph-heading">2. Live StackGraph</h2>
+          <fieldset>
+            <legend class="visually-hidden">Graph layout mode</legend>
+            <div class="radio-row" data-columns="2">
+              <label for="layout-radar">
+                <input type="radio" id="layout-radar" name="graph_layout" value="radar" checked>
+                <span>Radar</span>
+              </label>
+              <label for="layout-matrix">
+                <input type="radio" id="layout-matrix" name="graph_layout" value="matrix">
+                <span>Matrix</span>
+              </label>
+            </div>
+          </fieldset>
+        </header>
+
+        <section id="specificity-bar" class="specificity-bar">
+          <div>
+            <span id="specificity-label">Role Specificity Diagnostic</span>
+            <strong id="specificity-verdict" data-verdict="focused">Sharp Specialist</strong>
+          </div>
+          <meter id="specificity-meter" min="0" max="100" low="45" high="75" optimum="95" value="92">92%</meter>
+          <p id="specificity-summary">3 Core domains, 2 Working, 1 Exposure — realistic T-shaped scope candidates can trust.</p>
+        </section>
+
+        <figure>
+          <div id="graph-stage">
+            <!-- Morphed live via htmx.swap() -->
+          </div>
+          <figcaption id="graph-caption">
+            StackGraph blueprint for Senior Frontend Systems Engineer — Design Platform Team.
+          </figcaption>
+        </figure>
+
+        <div class="form-actions">
+          <button type="button" id="download-png-btn" data-variant="primary">Download PNG</button>
+          <button type="button" id="download-svg-btn">Download SVG</button>
+          <button type="button" id="copy-png-btn">Copy Image</button>
+          <button type="button" id="copy-mermaid-btn">Copy Mermaid</button>
+          <button type="button" id="download-mmd-btn">Download .mmd</button>
+          <button type="button" id="copy-link-btn">Copy URL</button>
+          <button type="button" id="open-export-btn" data-variant="secondary" commandfor="export-dialog" command="show-modal">Embed &amp; Code</button>
+        </div>
+
+        <output id="live-announcer" role="status" aria-live="polite"></output>
+
+        <details id="mermaid-graph-details">
+          <summary>Mermaid Graph Source (.mmd)</summary>
+          <div>
+            <pre><code id="mermaid-preview"></code></pre>
+            <div class="form-actions">
+              <button type="button" id="copy-mermaid-fence-btn">Copy Markdown Fence</button>
+              <button type="button" id="download-mmd-inline-btn">Download .mmd</button>
+            </div>
+          </div>
+        </details>
+
+        <details id="accessible-table-details">
+          <summary>Accessible Stack Data Table</summary>
+          <div id="stack-table">
+            <!-- Semantic accessible table synced alongside SVG -->
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <section id="manifesto">
+      <fieldset>
+        <legend>Why StackGraph Exists</legend>
+        <h2 id="manifesto-heading">There is no such thing as a fullstack engineer.</h2>
+        <p>
+          Modern software engineering spans browser rendering engines, accessibility standards, distributed data consistency, cloud networking, supply-chain security, and observability.
+          Listing fifteen unrelated technologies in a bulleted job ad does not attract better candidates—it signals that the hiring organization does not know what the job actually entails.
+        </p>
+        <p>
+          <strong>StackGraph</strong> forces clarity before a vacancy goes live: pick the real domains, name the real tools, and be honest about what is <strong>03 Core / Daily</strong> versus <strong>01 Exposure</strong>.
+          Candidates get an instant blueprint of their future workday; teams get interviews with the right specialists.
+        </p>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <p>
+        <strong>StackGraph</strong> — Open-source initiative by <strong>Niels Roozemond</strong>.
+        Licensed under <a href="./LICENSE">Apache License 2.0</a> (<a href="./NOTICE">Attribution Notice</a>).
+      </p>
+      <p>Built with HTMX v4 · Modern CSS (<code>appearance: base-select</code>, <code>light-dark()</code>) · Classless Semantic HTML.</p>
+    </div>
+  </footer>
+
+  <!-- Hidden HTMX v4 preset metadata bridge -->
+  <div id="preset-meta" hidden></div>
+
+  <!-- Export & Embed Modal Dialog (Declarative Invokers + closedby="any") -->
+  <dialog id="export-dialog" closedby="any" aria-labelledby="export-dialog-title">
+    <header>
+      <h2 id="export-dialog-title">Share &amp; Embed StackGraph</h2>
+      <button type="button" commandfor="export-dialog" command="close">Close</button>
+    </header>
+    <section>
+      <div class="field">
+        <label for="export-url">Stateful Share URL</label>
+        <small id="export-url-hint">Anyone opening this link gets your exact role, stack layers, and graph.</small>
+        <input type="url" id="export-url" readonly aria-describedby="export-url-hint">
+        <div class="form-actions">
+          <button type="button" data-copy-target="export-url" data-variant="primary">Copy URL</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="export-mermaid">Mermaid Graph (.mmd)</label>
+        <small id="export-mermaid-hint">Renders natively in GitHub, GitLab, Notion, Linear, Obsidian, and Mermaid Live.</small>
+        <textarea id="export-mermaid" rows="9" readonly aria-describedby="export-mermaid-hint"></textarea>
+        <div class="form-actions">
+          <button type="button" data-copy-target="export-mermaid">Copy Mermaid Graph</button>
+          <button type="button" id="dialog-download-mmd-btn">Download .mmd</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="export-markdown">Markdown Vacancy Summary (Mermaid + Table)</label>
+        <small id="export-md-hint">Paste straight into GitHub, Notion, Ashby, Greenhouse, or LinkedIn.</small>
+        <textarea id="export-markdown" rows="9" readonly aria-describedby="export-md-hint"></textarea>
+        <div class="form-actions">
+          <button type="button" data-copy-target="export-markdown">Copy Markdown</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="export-svg-code">Standalone SVG Image Markup</label>
+        <small id="export-svg-hint">Self-contained vector image honoring your active light or dark theme.</small>
+        <textarea id="export-svg-code" rows="6" readonly aria-describedby="export-svg-hint"></textarea>
+        <div class="form-actions">
+          <button type="button" data-copy-target="export-svg-code">Copy SVG Markup</button>
+          <button type="button" id="dialog-download-png-btn">Download PNG Image</button>
+        </div>
+      </div>
+    </section>
+  </dialog>
+
+  <datalist id="tech-suggestions">
+    <option value="Semantic HTML5, Modern CSS, Web Components, WCAG 2.2 AA"></option>
+    <option value="TypeScript 5, ES2025, HTMX v4"></option>
+    <option value="React 19, TypeScript, CSS Modules, Testing Library"></option>
+    <option value="Go 1.24, gRPC, PostgreSQL 17, OpenTelemetry"></option>
+    <option value="Rust, Tokio, Axum, SQLx"></option>
+    <option value="Node.js 22, TypeScript, Fastify, PostgreSQL"></option>
+    <option value="Java 21, Spring Boot, Kafka, PostgreSQL"></option>
+    <option value="Python 3.13, FastAPI, Pydantic, AsyncIO"></option>
+    <option value="PostgreSQL 17, Migrations, Redis, Transactional Outbox"></option>
+    <option value="SQL, BigQuery, dbt, Dagster, Data Contracts"></option>
+    <option value="Kubernetes, Terraform/OpenTofu, AWS/GCP Networking, Linux"></option>
+    <option value="GitHub Actions, Argo CD, Docker, Artifact Signing"></option>
+    <option value="Prometheus, Grafana, OpenTelemetry, SLO Error Budgets"></option>
+    <option value="Playwright E2E, Core Web Vitals, Accessibility Audits"></option>
+    <option value="OAuth2/OIDC, Threat Modeling, SAST/DAST, OWASP ASVS"></option>
+    <option value="Swift/SwiftUI, CoreData, XCTest, Fastlane"></option>
+    <option value="Kotlin, Jetpack Compose, Room, Gradle CI"></option>
+  </datalist>
+</body>
+</html>
