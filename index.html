@@ -74,8 +74,8 @@
           <dd>Separates daily core work from nice-to-have exposure</dd>
         </div>
         <div>
-          <dt>03 Portable</dt>
-          <dd>Export PNG &amp; SVG images, Mermaid graphs, Markdown, or a stateful URL</dd>
+          <dt>03 Vacancy-Ready</dt>
+          <dd>Neutral, unopinionated PNG, SVG, Mermaid &amp; Markdown exports</dd>
         </div>
       </dl>
     </header>
@@ -540,7 +540,7 @@
                       hx-disable="this">
                 + Add Stack Layer
               </button>
-              <button type="submit">Generate &amp; Sync URL</button>
+              <button type="submit">Update Preview</button>
             </div>
           </fieldset>
         </form>
@@ -548,20 +548,35 @@
 
       <aside id="graph-preview" class="graph-panel" aria-labelledby="graph-heading">
         <header>
-          <h2 id="graph-heading">2. Live StackGraph</h2>
-          <fieldset>
-            <legend class="visually-hidden">Graph layout mode</legend>
-            <div class="radio-row" data-columns="2">
-              <label for="layout-radar">
-                <input type="radio" id="layout-radar" name="graph_layout" value="radar" checked>
-                <span>Radar</span>
-              </label>
-              <label for="layout-matrix">
-                <input type="radio" id="layout-matrix" name="graph_layout" value="matrix">
-                <span>Matrix</span>
-              </label>
-            </div>
-          </fieldset>
+          <h2 id="graph-heading">2. Live Export Preview</h2>
+          <div class="preview-controls">
+            <fieldset>
+              <legend class="visually-hidden">Graph layout mode</legend>
+              <div class="radio-row" data-columns="2">
+                <label for="layout-radar">
+                  <input type="radio" id="layout-radar" name="graph_layout" value="radar" checked>
+                  <span>Radar</span>
+                </label>
+                <label for="layout-matrix">
+                  <input type="radio" id="layout-matrix" name="graph_layout" value="matrix">
+                  <span>Matrix</span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="visually-hidden">Export graphic surface</legend>
+              <div class="radio-row" data-columns="2">
+                <label for="export-theme-light">
+                  <input type="radio" id="export-theme-light" name="export_theme" value="light" checked>
+                  <span>Light Card</span>
+                </label>
+                <label for="export-theme-dark">
+                  <input type="radio" id="export-theme-dark" name="export_theme" value="dark">
+                  <span>Dark Card</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
         </header>
 
         <section id="specificity-bar" class="specificity-bar">
@@ -574,11 +589,30 @@
         </section>
 
         <figure>
-          <div id="graph-stage">
-            <!-- Morphed live via htmx.swap() -->
+          <div class="canvas-stage" id="canvas-stage">
+            <canvas id="graph-canvas" content="drawable" aria-describedby="graph-caption">
+              <article id="export-card" class="export-card" data-export-theme="light" drawable>
+                <header>
+                  <div>
+                    <h3 id="card-title">Senior Frontend Systems Engineer</h3>
+                    <p id="card-meta">Design Platform Team · Senior · Platform Team</p>
+                  </div>
+                  <p id="card-counts">3 Core · 2 Working · 1 Exposure</p>
+                </header>
+                <div id="card-chart"></div>
+                <footer>
+                  <ul role="list">
+                    <li><span data-swatch="core" aria-hidden="true"></span>Core / Daily</li>
+                    <li><span data-swatch="work" aria-hidden="true"></span>Working</li>
+                    <li><span data-swatch="expo" aria-hidden="true"></span>Exposure</li>
+                  </ul>
+                  <small>StackGraph · Niels Roozemond</small>
+                </footer>
+              </article>
+            </canvas>
           </div>
           <figcaption id="graph-caption">
-            StackGraph blueprint for Senior Frontend Systems Engineer — Design Platform Team.
+            Live canvas preview for Senior Frontend Systems Engineer — Design Platform Team.
           </figcaption>
         </figure>
 
@@ -588,8 +622,7 @@
           <button type="button" id="copy-png-btn">Copy Image</button>
           <button type="button" id="copy-mermaid-btn">Copy Mermaid</button>
           <button type="button" id="download-mmd-btn">Download .mmd</button>
-          <button type="button" id="copy-link-btn">Copy URL</button>
-          <button type="button" id="open-export-btn" data-variant="secondary" commandfor="export-dialog" command="show-modal">Embed &amp; Code</button>
+          <button type="button" id="open-export-btn" data-variant="secondary" commandfor="export-dialog" command="show-modal">Export Code</button>
         </div>
 
         <output id="live-announcer" role="status" aria-live="polite"></output>
@@ -608,7 +641,7 @@
         <details id="accessible-table-details">
           <summary>Accessible Stack Data Table</summary>
           <div id="stack-table">
-            <!-- Semantic accessible table synced alongside SVG -->
+            <!-- Semantic accessible table synced alongside canvas -->
           </div>
         </details>
       </aside>
@@ -643,35 +676,26 @@
   <!-- Hidden HTMX v4 preset metadata bridge -->
   <div id="preset-meta" hidden></div>
 
-  <!-- Export & Embed Modal Dialog (Declarative Invokers + closedby="any") -->
+  <!-- Export Code Modal Dialog (Declarative Invokers + closedby="any") -->
   <dialog id="export-dialog" closedby="any" aria-labelledby="export-dialog-title">
     <header>
-      <h2 id="export-dialog-title">Share &amp; Embed StackGraph</h2>
+      <h2 id="export-dialog-title">Export Markdown, Mermaid &amp; SVG</h2>
       <button type="button" commandfor="export-dialog" command="close">Close</button>
     </header>
     <section>
-      <div class="field">
-        <label for="export-url">Stateful Share URL</label>
-        <small id="export-url-hint">Anyone opening this link gets your exact role, stack layers, and graph.</small>
-        <input type="url" id="export-url" readonly aria-describedby="export-url-hint">
-        <div class="form-actions">
-          <button type="button" data-copy-target="export-url" data-variant="primary">Copy URL</button>
-        </div>
-      </div>
-
       <div class="field">
         <label for="export-mermaid">Mermaid Graph (.mmd)</label>
         <small id="export-mermaid-hint">Renders natively in GitHub, GitLab, Notion, Linear, Obsidian, and Mermaid Live.</small>
         <textarea id="export-mermaid" rows="9" readonly aria-describedby="export-mermaid-hint"></textarea>
         <div class="form-actions">
-          <button type="button" data-copy-target="export-mermaid">Copy Mermaid Graph</button>
+          <button type="button" data-copy-target="export-mermaid" data-variant="primary">Copy Mermaid Graph</button>
           <button type="button" id="dialog-download-mmd-btn">Download .mmd</button>
         </div>
       </div>
 
       <div class="field">
         <label for="export-markdown">Markdown Vacancy Summary (Mermaid + Table)</label>
-        <small id="export-md-hint">Paste straight into GitHub, Notion, Ashby, Greenhouse, or LinkedIn.</small>
+        <small id="export-md-hint">Paste straight into GitHub, Notion, Ashby, Greenhouse, or LinkedIn — no hosted links required.</small>
         <textarea id="export-markdown" rows="9" readonly aria-describedby="export-md-hint"></textarea>
         <div class="form-actions">
           <button type="button" data-copy-target="export-markdown">Copy Markdown</button>
@@ -679,8 +703,8 @@
       </div>
 
       <div class="field">
-        <label for="export-svg-code">Standalone SVG Image Markup</label>
-        <small id="export-svg-hint">Self-contained vector image honoring your active light or dark theme.</small>
+        <label for="export-svg-code">Standalone Neutral SVG Image Markup</label>
+        <small id="export-svg-hint">Clean, unopinionated vector graphic matching your selected light or dark export card.</small>
         <textarea id="export-svg-code" rows="6" readonly aria-describedby="export-svg-hint"></textarea>
         <div class="form-actions">
           <button type="button" data-copy-target="export-svg-code">Copy SVG Markup</button>

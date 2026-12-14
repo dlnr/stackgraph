@@ -8,16 +8,18 @@ if (!("commandForElement" in HTMLButtonElement.prototype)) {
   import("https://esm.run/invokers-polyfill");
 }
 
+const supportsHtmlInCanvas = "content" in HTMLCanvasElement.prototype;
+
 const DOMAIN_META = {
-  languages: { label: "Languages & Runtime", short: "LANGUAGES" },
-  frontend: { label: "UI & Frontend Systems", short: "UI & FRONTEND" },
-  apis: { label: "APIs & Architecture", short: "APIS & ARCH" },
-  data: { label: "Data & Persistence", short: "DATA & STORAGE" },
-  cloud: { label: "Cloud & Infrastructure", short: "CLOUD & INFRA" },
-  delivery: { label: "CI/CD & Delivery", short: "CI/CD & DELIVERY" },
-  quality: { label: "Observability & Quality", short: "QUALITY & OBS" },
-  security: { label: "Security & Identity", short: "SECURITY & IAM" },
-  mobile: { label: "Mobile & Client Edge", short: "MOBILE & EDGE" },
+  languages: { label: "Languages & Runtime", short: "Languages" },
+  frontend: { label: "UI & Frontend Systems", short: "UI & Frontend" },
+  apis: { label: "APIs & Architecture", short: "APIs & Arch" },
+  data: { label: "Data & Persistence", short: "Data & Storage" },
+  cloud: { label: "Cloud & Infrastructure", short: "Cloud & Infra" },
+  delivery: { label: "CI/CD & Delivery", short: "CI/CD & Delivery" },
+  quality: { label: "Observability & Quality", short: "Quality & Obs" },
+  security: { label: "Security & Identity", short: "Security & IAM" },
+  mobile: { label: "Mobile & Client Edge", short: "Mobile & Edge" },
   ai: { label: "AI & ML Systems", short: "AI & ML" },
 };
 
@@ -40,43 +42,44 @@ const TOPOLOGY_LABELS = {
 };
 
 const DEPTH_LABELS = {
-  1: { label: "01 Exposure", short: "EXPO", desc: "Nice to have / reading literacy" },
-  2: { label: "02 Working", short: "WORK", desc: "Autonomous day-to-week usage" },
-  3: { label: "03 Core / Daily", short: "CORE", desc: "Primary craft & architecture ownership" },
+  1: { label: "Exposure", full: "01 Exposure", desc: "Nice to have / reading literacy" },
+  2: { label: "Working", full: "02 Working", desc: "Autonomous day-to-week usage" },
+  3: { label: "Core / Daily", full: "03 Core / Daily", desc: "Primary craft & architecture ownership" },
 };
 
-const PALETTES = {
+// Neutral, unopinionated palettes for candidate-facing vacancy exports
+const EXPORT_PALETTES = {
   light: {
-    canvas: "#f3efe6",
-    surface: "#ffffff",
-    surfaceMuted: "#e6e0d2",
-    ink: "#111111",
-    inkMuted: "#44423c",
-    accent: "#c82800",
-    accentInk: "#ffffff",
-    secondary: "#0044cc",
-    secondaryInk: "#ffffff",
-    warn: "#ffcf00",
-    warnInk: "#111111",
-    ok: "#0d6e3a",
-    okInk: "#ffffff",
-    grid: "#c7bfb0",
+    bg: "#ffffff",
+    surface: "#f8fafc",
+    border: "#e2e8f0",
+    ringOuter: "#94a3b8",
+    ringInner: "#cbd5e1",
+    text: "#0f172a",
+    muted: "#475569",
+    core: "#1d4ed8",
+    coreSoft: "#eff6ff",
+    coreInk: "#ffffff",
+    work: "#0f766e",
+    workSoft: "#f0fdfa",
+    expo: "#64748b",
+    expoSoft: "#f1f5f9",
   },
   dark: {
-    canvas: "#0e1013",
-    surface: "#171a20",
-    surfaceMuted: "#232730",
-    ink: "#f2efe9",
-    inkMuted: "#b8b4aa",
-    accent: "#ff6a3d",
-    accentInk: "#0e1013",
-    secondary: "#4cc9ff",
-    secondaryInk: "#0e1013",
-    warn: "#ffd833",
-    warnInk: "#0e1013",
-    ok: "#3be88a",
-    okInk: "#0e1013",
-    grid: "#353c4a",
+    bg: "#0f172a",
+    surface: "#1e293b",
+    border: "#334155",
+    ringOuter: "#64748b",
+    ringInner: "#334155",
+    text: "#f8fafc",
+    muted: "#94a3b8",
+    core: "#60a5fa",
+    coreSoft: "#172554",
+    coreInk: "#0f172a",
+    work: "#2dd4bf",
+    workSoft: "#134e4a",
+    expo: "#94a3b8",
+    expoSoft: "#1e293b",
   },
 };
 
@@ -85,7 +88,13 @@ const VAGUE_TITLE_RE = /\b(full[\s-]?stack|rockstar|ninja|wizard|guru|10x|unicor
 // DOM references
 const form = document.getElementById("stack-form");
 const layersContainer = document.getElementById("stack-layers");
-const graphStage = document.getElementById("graph-stage");
+const graphCanvas = document.getElementById("graph-canvas");
+const graphCtx = graphCanvas?.getContext("2d");
+const exportCard = document.getElementById("export-card");
+const cardTitleEl = document.getElementById("card-title");
+const cardMetaEl = document.getElementById("card-meta");
+const cardCountsEl = document.getElementById("card-counts");
+const cardChartEl = document.getElementById("card-chart");
 const graphCaption = document.getElementById("graph-caption");
 const stackTableEl = document.getElementById("stack-table");
 const mermaidPreviewEl = document.getElementById("mermaid-preview");
@@ -100,9 +109,10 @@ const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 let lastRenderedSvg = "";
 let lastRenderedMermaid = "";
+let fallbackRenderToken = 0;
 
 // ==========================================================================
-// Theme Management (dark-mode-toggle two-state pattern)
+// Website Theme Management (dark-mode-toggle two-state pattern)
 // ==========================================================================
 
 function getSystemScheme() {
@@ -145,19 +155,16 @@ function toggleColorScheme() {
     applySchemeMeta(target);
   }
 
-  renderAll();
-  announce(`Switched to ${target} theme.`);
+  announce(`Switched page theme to ${target} mode.`);
 }
 
-// Keep in sync with OS changes (never clear stored override!) and other tabs
 systemDarkQuery.addEventListener("change", () => {
-  renderAll();
+  // CSS color-scheme & light-dark() adapt automatically; keep export card neutral
 });
 
 window.addEventListener("storage", (event) => {
   if (event.key === "color-scheme") {
     applySchemeMeta(getStoredScheme());
-    renderAll();
   }
 });
 
@@ -180,6 +187,70 @@ if (exportDialog && !("closedBy" in HTMLDialogElement.prototype)) {
       exportDialog.close();
     }
   });
+}
+
+// ==========================================================================
+// HTML-in-Canvas Setup (content="drawable" + ResizeObserver + Fallback)
+// ==========================================================================
+
+function paintFallbackCanvas() {
+  if (!graphCanvas || !graphCtx || !lastRenderedSvg) return;
+  const w = graphCanvas.width;
+  const h = graphCanvas.height;
+  if (w === 0 || h === 0) return;
+
+  const token = ++fallbackRenderToken;
+  const blob = new Blob([lastRenderedSvg], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    if (token !== fallbackRenderToken) return;
+    graphCtx.reset();
+    graphCtx.drawImage(img, 0, 0, graphCanvas.width, graphCanvas.height);
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+if (graphCanvas && graphCtx) {
+  if (supportsHtmlInCanvas && exportCard) {
+    graphCanvas.onpaint = () => {
+      graphCtx.reset();
+      graphCtx.drawElementImage(exportCard, 0, 0);
+    };
+  }
+
+  // Scale canvas grid to match device pixels (initialized once outside onpaint)
+  const canvasResizeObserver = new ResizeObserver(([entry]) => {
+    const dpc = entry.devicePixelContentBoxSize;
+    const nextWidth = dpc
+      ? dpc[0].inlineSize
+      : Math.round(entry.contentRect.width * window.devicePixelRatio);
+    const nextHeight = dpc
+      ? dpc[0].blockSize
+      : Math.round(entry.contentRect.height * window.devicePixelRatio);
+
+    if (nextWidth > 0 && nextHeight > 0) {
+      graphCanvas.width = nextWidth;
+      graphCanvas.height = nextHeight;
+      if (supportsHtmlInCanvas) {
+        graphCanvas.requestPaint();
+      } else {
+        paintFallbackCanvas();
+      }
+    }
+  });
+
+  const supportsDevicePixelContentBox =
+    typeof ResizeObserverEntry !== "undefined" &&
+    "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
+  const observerOptions = supportsDevicePixelContentBox
+    ? { box: "device-pixel-content-box" }
+    : {};
+  canvasResizeObserver.observe(graphCanvas, observerOptions);
 }
 
 // ==========================================================================
@@ -221,7 +292,6 @@ function wrapText(text, maxChars, maxLines = 2) {
   if (current && lines.length < maxLines) {
     lines.push(current);
   }
-  // Truncate final line cleanly if overflow remains
   const joinedWords = words.join(" ");
   const shown = lines.join(" ");
   if (shown.length < joinedWords.length || lines[lines.length - 1].length > maxChars + 2) {
@@ -240,11 +310,6 @@ function slugify(text) {
       .replace(/^-+|-+$/g, "")
       .slice(0, 48) || "stackgraph"
   );
-}
-
-function morphTarget(target, htmlContent) {
-  if (!target) return;
-  target.innerHTML = htmlContent;
 }
 
 // ==========================================================================
@@ -307,6 +372,11 @@ function getSelectedLayout() {
   return checked ? checked.value : "radar";
 }
 
+function getSelectedExportTheme() {
+  const checked = document.querySelector('input[name="export_theme"]:checked');
+  return checked?.value === "dark" ? "dark" : "light";
+}
+
 function readState() {
   const title = document.getElementById("role-title")?.value.trim() || "Untitled Engineering Role";
   const org = document.getElementById("role-org")?.value.trim() || "Engineering Team";
@@ -314,6 +384,7 @@ function readState() {
   const seniority = document.getElementById("role-seniority")?.value || "senior";
   const topology = document.getElementById("role-topology")?.value || "platform";
   const layout = getSelectedLayout();
+  const exportTheme = getSelectedExportTheme();
 
   const cards = [...layersContainer.querySelectorAll("[data-layer-card]")];
   const layers = cards.map((card, i) => {
@@ -325,17 +396,17 @@ function readState() {
       index: i + 1,
       domain,
       domainLabel: DOMAIN_META[domain]?.label || domain,
-      domainShort: DOMAIN_META[domain]?.short || domain.toUpperCase(),
+      domainShort: DOMAIN_META[domain]?.short || domain,
       tech,
       depth: Math.min(3, Math.max(1, depth)),
     };
   });
 
-  return { title, org, discipline, seniority, topology, layout, layers };
+  return { title, org, discipline, seniority, topology, layout, exportTheme, layers };
 }
 
 // ==========================================================================
-// Role Specificity Diagnostic (Anti-"Fullstack" Realism Meter)
+// Role Specificity Diagnostic (Builder UI Guidance Only)
 // ==========================================================================
 
 function evaluateSpecificity(state) {
@@ -349,19 +420,11 @@ function evaluateSpecificity(state) {
   let verdictText = "Sharp Specialist";
   let summary = `${coreCount} Core, ${workCount} Working, ${expoCount} Exposure — realistic T-shaped scope candidates can trust.`;
 
-  if (vagueTitle) {
-    score -= 42;
-  }
-  if (coreCount >= 5) {
-    score -= (coreCount - 3) * 18;
-  } else if (coreCount === 4) {
-    score -= 18;
-  } else if (coreCount === 0) {
-    score -= 35;
-  }
-  if (state.layers.length > 8) {
-    score -= (state.layers.length - 8) * 8;
-  }
+  if (vagueTitle) score -= 42;
+  if (coreCount >= 5) score -= (coreCount - 3) * 18;
+  else if (coreCount === 4) score -= 18;
+  else if (coreCount === 0) score -= 35;
+  if (state.layers.length > 8) score -= (state.layers.length - 8) * 8;
 
   score = Math.max(12, Math.min(100, score));
 
@@ -385,79 +448,19 @@ function evaluateSpecificity(state) {
 }
 
 // ==========================================================================
-// Brutalist SVG Blueprint Renderers (Radar & Matrix)
+// Neutral, Unopinionated Vacancy Chart Renderers (Radar & Matrix)
 // ==========================================================================
 
-function renderTitleBlock(state, diag, palette, width) {
-  const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
-  const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
-  const badgeBg =
-    diag.verdict === "unicorn"
-      ? palette.accent
-      : diag.verdict === "broad"
-        ? palette.warn
-        : palette.ok;
-  const badgeInk =
-    diag.verdict === "unicorn"
-      ? palette.accentInk
-      : diag.verdict === "broad"
-        ? palette.warnInk
-        : palette.okInk;
+const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-  const safeTitle = state.title.length > 44 ? `${state.title.slice(0, 43)}…` : state.title;
-  const metaLine = `${state.org} · ${seniorLabel} · ${topoLabel}`;
-  const safeMeta = metaLine.length > 68 ? `${metaLine.slice(0, 67)}…` : metaLine;
-
-  return `
-    <!-- Architectural Title Block -->
-    <rect x="0" y="0" width="${width}" height="104" fill="${palette.surface}"/>
-    <line x1="0" y1="104" x2="${width}" y2="104" stroke="${palette.ink}" stroke-width="3"/>
-    <text x="28" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" letter-spacing="1.5" fill="${palette.accent}">STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC</text>
-    <text x="28" y="62" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="25" font-weight="900" fill="${palette.ink}">${escapeXml(safeTitle.toUpperCase())}</text>
-    <text x="28" y="86" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600" fill="${palette.inkMuted}">${escapeXml(safeMeta)}</text>
-
-    <!-- Specificity Stamp -->
-    <g transform="translate(${width - 214}, 20)">
-      <rect x="4" y="4" width="186" height="64" fill="${palette.ink}"/>
-      <rect x="0" y="0" width="186" height="64" fill="${badgeBg}" stroke="${palette.ink}" stroke-width="2.5"/>
-      <text x="12" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="800" letter-spacing="1" fill="${badgeInk}">SPECIFICITY ${diag.score}/100</text>
-      <text x="12" y="47" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="900" fill="${badgeInk}">${escapeXml(diag.verdictText.toUpperCase())}</text>
-    </g>
-  `;
-}
-
-function renderFooterStamp(palette, width, height) {
-  const y = height - 44;
-  return `
-    <g transform="translate(0, ${y})">
-      <rect x="0" y="0" width="${width}" height="44" fill="${palette.surface}"/>
-      <line x1="0" y1="0" x2="${width}" y2="0" stroke="${palette.ink}" stroke-width="3"/>
-
-      <!-- Shape Legend (non-color cues) -->
-      <rect x="28" y="16" width="11" height="11" fill="${palette.accent}" stroke="${palette.ink}" stroke-width="2"/>
-      <text x="46" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="${palette.ink}">03 CORE</text>
-
-      <circle cx="130" cy="21.5" r="5.5" fill="${palette.surface}" stroke="${palette.secondary}" stroke-width="3"/>
-      <text x="143" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="${palette.ink}">02 WORKING</text>
-
-      <polygon points="246,15 252.5,21.5 246,28 239.5,21.5" fill="${palette.surfaceMuted}" stroke="${palette.ink}" stroke-width="2"/>
-      <text x="260" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="${palette.ink}">01 EXPOSURE</text>
-
-      <text x="${width - 28}" y="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="${palette.inkMuted}">STACKGRAPH · BY NIELS ROOZEMOND · MAKE IT SPECIFIC</text>
-    </g>
-  `;
-}
-
-function renderRadarSvg(state, diag, palette) {
-  const width = 920;
-  const height = 740;
-  const cx = 460;
-  const cy = 420;
-  const maxR = 168;
+function buildRadarPlotInner(state, palette, width, height) {
+  const cx = width / 2;
+  const cy = height / 2 + 8;
+  const maxR = Math.min(width, height) * 0.31;
   const rings = [
-    { level: 1, r: maxR * 0.36, tag: "01 EXPO" },
-    { level: 2, r: maxR * 0.68, tag: "02 WORK" },
-    { level: 3, r: maxR * 1.0, tag: "03 CORE" },
+    { level: 1, r: maxR * 0.36, tag: "Exposure" },
+    { level: 2, r: maxR * 0.68, tag: "Working" },
+    { level: 3, r: maxR * 1.0, tag: "Core" },
   ];
 
   const layers = state.layers;
@@ -473,20 +476,18 @@ function renderRadarSvg(state, diag, palette) {
     };
   };
 
-  // Concentric polygon grid rings
   const ringMarkup = rings
     .map((ring) => {
       const pts = Array.from({ length: count }, (_, i) => {
         const p = pointAt(i, ring.r);
         return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
       }).join(" ");
-      const strokeW = ring.level === 3 ? 2.5 : 1.5;
-      const dash = ring.level === 3 ? "" : ' stroke-dasharray="5 4"';
-      return `<polygon points="${pts}" fill="none" stroke="${ring.level === 3 ? palette.ink : palette.grid}" stroke-width="${strokeW}"${dash}/>`;
+      const strokeW = ring.level === 3 ? 1.5 : 1;
+      const dash = ring.level === 3 ? "" : ' stroke-dasharray="4 4"';
+      return `<polygon points="${pts}" fill="none" stroke="${ring.level === 3 ? palette.ringOuter : palette.ringInner}" stroke-width="${strokeW}"${dash}/>`;
     })
     .join("\n");
 
-  // Spokes + Data points
   const dataPoints = layers.map((layer, i) => {
     const r = rings[layer.depth - 1].r;
     return { layer, ...pointAt(i, r), outer: pointAt(i, maxR) };
@@ -495,77 +496,69 @@ function renderRadarSvg(state, diag, palette) {
   const spokeMarkup = dataPoints
     .map(
       (pt) =>
-        `<line x1="${cx}" y1="${cy}" x2="${pt.outer.x.toFixed(1)}" y2="${pt.outer.y.toFixed(1)}" stroke="${palette.grid}" stroke-width="1.5"/>`
+        `<line x1="${cx}" y1="${cy}" x2="${pt.outer.x.toFixed(1)}" y2="${pt.outer.y.toFixed(1)}" stroke="${palette.ringInner}" stroke-width="1"/>`
     )
     .join("\n");
 
   const dataPolyPts = dataPoints.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
 
-  // Vertex markers (distinct shape per depth level)
   const markerMarkup = dataPoints
     .map((pt) => {
       const x = pt.x.toFixed(1);
       const y = pt.y.toFixed(1);
       if (pt.layer.depth === 3) {
-        return `<rect x="${(pt.x - 6.5).toFixed(1)}" y="${(pt.y - 6.5).toFixed(1)}" width="13" height="13" fill="${palette.accent}" stroke="${palette.ink}" stroke-width="2.5"/>`;
+        return `<rect x="${(pt.x - 5.5).toFixed(1)}" y="${(pt.y - 5.5).toFixed(1)}" width="11" height="11" rx="2" fill="${palette.core}" stroke="${palette.bg}" stroke-width="2"/>`;
       }
       if (pt.layer.depth === 2) {
-        return `<circle cx="${x}" cy="${y}" r="6.5" fill="${palette.surface}" stroke="${palette.secondary}" stroke-width="3.2"/>`;
+        return `<circle cx="${x}" cy="${y}" r="5.5" fill="${palette.bg}" stroke="${palette.work}" stroke-width="2.8"/>`;
       }
-      return `<polygon points="${x},${(pt.y - 7).toFixed(1)} ${(pt.x + 7).toFixed(1)},${y} ${x},${(pt.y + 7).toFixed(1)} ${(pt.x - 7).toFixed(1)},${y}" fill="${palette.surfaceMuted}" stroke="${palette.ink}" stroke-width="2.2"/>`;
+      return `<polygon points="${x},${(pt.y - 6).toFixed(1)} ${(pt.x + 6).toFixed(1)},${y} ${x},${(pt.y + 6).toFixed(1)} ${(pt.x - 6).toFixed(1)},${y}" fill="${palette.expo}" stroke="${palette.bg}" stroke-width="1.5"/>`;
     })
     .join("\n");
 
-  // Perimeter callouts
   const calloutMarkup = dataPoints
     .map((pt) => {
       const cos = Math.cos(pt.angle);
       const sin = Math.sin(pt.angle);
-      const labelDist = Math.abs(sin) > 0.85 ? maxR + 30 : maxR + 32;
+      const labelDist = maxR + 28;
       let lx = cx + cos * labelDist;
       let ly = cy + sin * labelDist;
 
       let anchor = "middle";
-      let boxOffsetX = 0;
+      let offsetX = 0;
       if (cos > 0.22) {
         anchor = "start";
-        boxOffsetX = 6;
+        offsetX = 6;
       } else if (cos < -0.22) {
         anchor = "end";
-        boxOffsetX = -6;
+        offsetX = -6;
       }
 
-      // Clamp gently inside 920×740 frame with extra clearance above 12 o'clock marker
-      const techLines = wrapText(pt.layer.tech, anchor === "middle" ? 34 : 26, 2);
+      const techLines = wrapText(pt.layer.tech, anchor === "middle" ? 36 : 27, 2);
       if (anchor === "middle" && sin < -0.5) {
-        ly = Math.max(132, cy - maxR - 28 - techLines.length * 14);
+        ly = Math.max(24, cy - maxR - 24 - techLines.length * 15);
       } else if (anchor === "middle" && sin > 0.5) {
-        ly = Math.min(646, cy + maxR + 34);
+        ly = Math.min(height - 34, cy + maxR + 30);
       }
 
-      lx = Math.max(24, Math.min(width - 24, lx + boxOffsetX));
+      lx = Math.max(18, Math.min(width - 18, lx + offsetX));
       const depthMeta = DEPTH_LABELS[pt.layer.depth];
       const tagColor =
-        pt.layer.depth === 3
-          ? palette.accent
-          : pt.layer.depth === 2
-            ? palette.secondary
-            : palette.inkMuted;
+        pt.layer.depth === 3 ? palette.core : pt.layer.depth === 2 ? palette.work : palette.expo;
 
       const techTspans = techLines
         .map(
           (line, idx) =>
-            `<tspan x="${lx.toFixed(1)}" dy="${idx === 0 ? 16 : 14}">${escapeXml(line)}</tspan>`
+            `<tspan x="${lx.toFixed(1)}" dy="${idx === 0 ? 17 : 15}">${escapeXml(line)}</tspan>`
         )
         .join("");
 
       return `
         <g>
-          <line x1="${pt.outer.x.toFixed(1)}" y1="${pt.outer.y.toFixed(1)}" x2="${(cx + cos * (maxR + 16)).toFixed(1)}" y2="${(cy + sin * (maxR + 16)).toFixed(1)}" stroke="${palette.ink}" stroke-width="2"/>
-          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="900" fill="${palette.ink}">
-            ${escapeXml(pt.layer.domainShort)} <tspan fill="${tagColor}">[${depthMeta.short}]</tspan>
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${SANS_FONT}' font-size="13" font-weight="700" fill="${palette.text}">
+            ${escapeXml(pt.layer.domainShort)} <tspan font-weight="600" fill="${tagColor}">· ${escapeXml(depthMeta.label)}</tspan>
           </text>
-          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="${palette.inkMuted}">
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${SANS_FONT}' font-size="11.5" font-weight="400" fill="${palette.muted}">
             ${techTspans}
           </text>
         </g>
@@ -573,137 +566,169 @@ function renderRadarSvg(state, diag, palette) {
     })
     .join("\n");
 
-  // Ring depth scale tags along slight offset
   const ringTags = rings
     .map(
       (ring) =>
-        `<rect x="${cx + 6}" y="${(cy - ring.r - 9).toFixed(1)}" width="54" height="16" fill="${palette.canvas}" stroke="${palette.grid}" stroke-width="1"/>
-         <text x="${cx + 10}" y="${(cy - ring.r + 3).toFixed(1)}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="800" fill="${palette.inkMuted}">${ring.tag}</text>`
+        `<rect x="${cx + 6}" y="${(cy - ring.r - 8).toFixed(1)}" width="54" height="15" rx="3" fill="${palette.bg}" fill-opacity="0.9"/>
+         <text x="${cx + 10}" y="${(cy - ring.r + 3).toFixed(1)}" font-family='${SANS_FONT}' font-size="10" font-weight="600" fill="${palette.muted}">${ring.tag}</text>`
     )
     .join("\n");
 
-  const svgTitle = `StackGraph Radar Blueprint for ${state.title}`;
-  const svgDesc = `${state.title} at ${state.org}: ${layers
-    .map((l) => `${l.domainLabel} (${DEPTH_LABELS[l.depth].label}): ${l.tech}`)
-    .join("; ")}.`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="sg-svg-title sg-svg-desc">
-  <title id="sg-svg-title">${escapeXml(svgTitle)}</title>
-  <desc id="sg-svg-desc">${escapeXml(svgDesc)}</desc>
-  <defs>
-    <pattern id="sg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${palette.grid}" stroke-opacity="0.45" stroke-width="1"/>
-    </pattern>
-    <pattern id="sg-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <line x1="0" y1="0" x2="0" y2="10" stroke="${palette.accent}" stroke-width="2" stroke-opacity="0.45"/>
-    </pattern>
-  </defs>
-
-  <!-- Canvas & Drafting Grid -->
-  <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvas}"/>
-  <rect x="0" y="104" width="${width}" height="${height - 148}" fill="url(#sg-grid)"/>
-
-  ${renderTitleBlock(state, diag, palette, width)}
-
-  <!-- Radar Plot -->
-  <g>
-    <line x1="${cx - maxR - 14}" y1="${cy}" x2="${cx + maxR + 14}" y2="${cy}" stroke="${palette.grid}" stroke-width="1" stroke-dasharray="3 4"/>
-    <line x1="${cx}" y1="${cy - maxR - 14}" x2="${cx}" y2="${cy + maxR + 14}" stroke="${palette.grid}" stroke-width="1" stroke-dasharray="3 4"/>
+  return `
     ${ringMarkup}
     ${spokeMarkup}
-    <polygon points="${dataPolyPts}" fill="${palette.accent}" fill-opacity="0.16" stroke="none"/>
-    <polygon points="${dataPolyPts}" fill="url(#sg-hatch)" stroke="${palette.accent}" stroke-width="3.5" stroke-linejoin="miter"/>
+    <polygon points="${dataPolyPts}" fill="${palette.core}" fill-opacity="0.12" stroke="${palette.core}" stroke-width="2.2" stroke-linejoin="round"/>
     ${ringTags}
     ${markerMarkup}
-    <circle cx="${cx}" cy="${cy}" r="3.5" fill="${palette.ink}"/>
+    <circle cx="${cx}" cy="${cy}" r="2.5" fill="${palette.ringOuter}"/>
     ${calloutMarkup}
-  </g>
-
-  ${renderFooterStamp(palette, width, height)}
-  <rect x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" fill="none" stroke="${palette.ink}" stroke-width="3"/>
-</svg>`;
+  `;
 }
 
-function renderMatrixSvg(state, diag, palette) {
-  const width = 920;
-  const rowHeight = 76;
-  const topOffset = 128;
-  const footerHeight = 56;
-  const height = Math.max(520, topOffset + state.layers.length * rowHeight + footerHeight + 20);
+function buildMatrixPlotInner(state, palette, width) {
+  const rowHeight = 68;
+  const padX = 16;
+  const padY = 10;
+  const height = Math.max(240, padY * 2 + state.layers.length * rowHeight);
 
   const rowsMarkup = state.layers
     .map((layer, idx) => {
-      const y = topOffset + idx * rowHeight;
-      const techLines = wrapText(layer.tech, 46, 2);
+      const y = padY + idx * rowHeight;
+      const techLines = wrapText(layer.tech, 48, 2);
       const depthMeta = DEPTH_LABELS[layer.depth];
-      const segColor =
+      const accent =
+        layer.depth === 3 ? palette.core : layer.depth === 2 ? palette.work : palette.expo;
+      const pillBg =
         layer.depth === 3
-          ? palette.accent
+          ? palette.coreSoft
           : layer.depth === 2
-            ? palette.secondary
-            : palette.inkMuted;
+            ? palette.workSoft
+            : palette.expoSoft;
 
       const segments = [1, 2, 3]
         .map((lvl) => {
-          const sx = 668 + (lvl - 1) * 66;
+          const sx = width - padX - 188 + (lvl - 1) * 56;
           const active = layer.depth >= lvl;
-          return `<rect x="${sx}" y="${y + 18}" width="58" height="28" fill="${active ? segColor : palette.surface}" stroke="${palette.ink}" stroke-width="2"/>`;
+          return `<rect x="${sx}" y="${y + 15}" width="48" height="10" rx="5" fill="${active ? accent : palette.border}"/>`;
         })
         .join("");
 
       const techTspans = techLines
-        .map(
-          (line, li) =>
-            `<tspan x="284" dy="${li === 0 ? 0 : 17}">${escapeXml(line)}</tspan>`
-        )
+        .map((line, li) => `<tspan x="250" dy="${li === 0 ? 0 : 16}">${escapeXml(line)}</tspan>`)
         .join("");
 
       return `
         <g>
-          <rect x="28" y="${y}" width="${width - 56}" height="${rowHeight - 12}" fill="${palette.surface}" stroke="${palette.ink}" stroke-width="2.5"/>
-          <rect x="28" y="${y}" width="8" height="${rowHeight - 12}" fill="${segColor}"/>
-          <text x="48" y="${y + 26}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="${palette.inkMuted}">LAYER ${String(layer.index).padStart(2, "0")}</text>
-          <text x="48" y="${y + 47}" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="900" fill="${palette.ink}">${escapeXml(layer.domainLabel)}</text>
+          <rect x="${padX}" y="${y}" width="${width - padX * 2}" height="${rowHeight - 10}" rx="8" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
+          <rect x="${padX}" y="${y}" width="4" height="${rowHeight - 10}" rx="2" fill="${accent}"/>
+          <text x="${padX + 18}" y="${y + 34}" font-family='${SANS_FONT}' font-size="13.5" font-weight="600" fill="${palette.text}">${escapeXml(layer.domainLabel)}</text>
 
-          <line x1="266" y1="${y}" x2="266" y2="${y + rowHeight - 12}" stroke="${palette.ink}" stroke-width="2"/>
-          <text x="284" y="${y + (techLines.length > 1 ? 27 : 37)}" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="${palette.ink}">
+          <text x="250" y="${y + (techLines.length > 1 ? 25 : 34)}" font-family='${SANS_FONT}' font-size="12.5" font-weight="400" fill="${palette.muted}">
             ${techTspans}
           </text>
 
-          <line x1="652" y1="${y}" x2="652" y2="${y + rowHeight - 12}" stroke="${palette.ink}" stroke-width="2"/>
           ${segments}
-          <text x="860" y="${y + 57}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="900" fill="${palette.ink}">${escapeXml(depthMeta.label.toUpperCase())}</text>
+          <rect x="${width - padX - 188}" y="${y + 31}" width="160" height="18" rx="4" fill="${pillBg}"/>
+          <text x="${width - padX - 108}" y="${y + 43.5}" text-anchor="middle" font-family='${SANS_FONT}' font-size="10.5" font-weight="600" fill="${accent}">${escapeXml(depthMeta.label)}</text>
         </g>
       `;
     })
     .join("\n");
 
-  const svgTitle = `StackGraph Layered Matrix for ${state.title}`;
+  return { inner: rowsMarkup, height };
+}
+
+function renderInnerChartSvg(state, palette) {
+  const width = 880;
+  if (state.layout === "matrix") {
+    const { inner, height } = buildMatrixPlotInner(state, palette, width);
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" aria-hidden="true">${inner}</svg>`,
+      chartHeight: height,
+    };
+  }
+  const height = 530;
+  const inner = buildRadarPlotInner(state, palette, width, height);
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" aria-hidden="true">${inner}</svg>`,
+    chartHeight: height,
+  };
+}
+
+function renderStandaloneExportSvg(state, diag, palette) {
+  const width = 920;
+  const headerH = 92;
+  const footerH = 48;
+  const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
+  const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
+  const safeTitle = state.title.length > 52 ? `${state.title.slice(0, 51)}…` : state.title;
+  const metaLine = `${state.org} · ${seniorLabel} · ${topoLabel}`;
+  const safeMeta = metaLine.length > 78 ? `${metaLine.slice(0, 77)}…` : metaLine;
+  const countsText = `${diag.coreCount} Core · ${diag.workCount} Working · ${diag.expoCount} Exposure`;
+
+  let chartMarkup = "";
+  let chartH = 540;
+  if (state.layout === "matrix") {
+    const built = buildMatrixPlotInner(state, palette, 880);
+    chartMarkup = built.inner;
+    chartH = built.height;
+  } else {
+    chartH = 540;
+    chartMarkup = buildRadarPlotInner(state, palette, 880, chartH);
+  }
+
+  const totalH = headerH + chartH + footerH + 16;
+  const svgTitle = `Tech Stack Overview for ${state.title}`;
   const svgDesc = `${state.title} at ${state.org}: ${state.layers
     .map((l) => `${l.domainLabel} (${DEPTH_LABELS[l.depth].label}): ${l.tech}`)
     .join("; ")}.`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="sg-svg-title sg-svg-desc">
+  return {
+    width,
+    height: totalH,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalH}" viewBox="0 0 ${width} ${totalH}" role="img" aria-labelledby="sg-svg-title sg-svg-desc">
   <title id="sg-svg-title">${escapeXml(svgTitle)}</title>
   <desc id="sg-svg-desc">${escapeXml(svgDesc)}</desc>
-  <defs>
-    <pattern id="sg-grid-m" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${palette.grid}" stroke-opacity="0.45" stroke-width="1"/>
-    </pattern>
-  </defs>
 
-  <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvas}"/>
-  <rect x="0" y="104" width="${width}" height="${height - 148}" fill="url(#sg-grid-m)"/>
+  <!-- Clean Neutral Card Surface -->
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${totalH - 1}" rx="12" fill="${palette.bg}" stroke="${palette.border}" stroke-width="1"/>
 
-  ${renderTitleBlock(state, diag, palette, width)}
-  ${rowsMarkup}
-  ${renderFooterStamp(palette, width, height)}
-  <rect x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" fill="none" stroke="${palette.ink}" stroke-width="3"/>
-</svg>`;
+  <!-- Header -->
+  <text x="28" y="40" font-family='${SANS_FONT}' font-size="22" font-weight="700" fill="${palette.text}">${escapeXml(safeTitle)}</text>
+  <text x="28" y="65" font-family='${SANS_FONT}' font-size="13" font-weight="500" fill="${palette.muted}">${escapeXml(safeMeta)}</text>
+
+  <rect x="${width - 252}" y="28" width="224" height="30" rx="15" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
+  <text x="${width - 140}" y="47.5" text-anchor="middle" font-family='${SANS_FONT}' font-size="11.5" font-weight="600" fill="${palette.muted}">${escapeXml(countsText)}</text>
+
+  <line x1="0" y1="${headerH}" x2="${width}" y2="${headerH}" stroke="${palette.border}" stroke-width="1"/>
+
+  <!-- Chart Plot -->
+  <g transform="translate(20, ${headerH + 8})">
+    ${chartMarkup}
+  </g>
+
+  <!-- Footer Legend -->
+  <g transform="translate(0, ${totalH - footerH})">
+    <path d="M 1 0 H ${width - 1} V ${footerH - 12} A 11 11 0 0 1 ${width - 12} ${footerH - 1} H 12 A 11 11 0 0 1 1 ${footerH - 12} Z" fill="${palette.surface}"/>
+    <line x1="0" y1="0" x2="${width}" y2="0" stroke="${palette.border}" stroke-width="1"/>
+
+    <rect x="28" y="18" width="11" height="11" rx="2" fill="${palette.core}"/>
+    <text x="46" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Core / Daily</text>
+
+    <circle cx="144" cy="23.5" r="5" fill="${palette.bg}" stroke="${palette.work}" stroke-width="2.5"/>
+    <text x="157" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Working</text>
+
+    <polygon points="234,17.5 240,23.5 234,29.5 228,23.5" fill="${palette.expo}"/>
+    <text x="247" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Exposure</text>
+
+    <text x="${width - 28}" y="27.5" text-anchor="end" font-family='${SANS_FONT}' font-size="11" font-weight="500" fill="${palette.muted}">StackGraph · Niels Roozemond</text>
+  </g>
+</svg>`,
+  };
 }
 
 // ==========================================================================
-// Accessible Data Table + Markdown + Stateful URL Serialization
+// Accessible Data Table, Neutral Mermaid Graph & Markdown Summary
 // ==========================================================================
 
 function renderAccessibleTable(state) {
@@ -713,7 +738,7 @@ function renderAccessibleTable(state) {
       return `<tr>
         <th scope="row">${escapeXml(layer.domainLabel)}</th>
         <td>${escapeXml(layer.tech)}</td>
-        <td><strong>${escapeXml(depth.label)}</strong> — ${escapeXml(depth.desc)}</td>
+        <td><strong>${escapeXml(depth.full)}</strong> — ${escapeXml(depth.desc)}</td>
       </tr>`;
     })
     .join("");
@@ -731,50 +756,6 @@ function renderAccessibleTable(state) {
   </table>`;
 }
 
-function encodeStateToUrl(state) {
-  const compact = {
-    t: state.title,
-    o: state.org,
-    d: state.discipline,
-    s: state.seniority,
-    p: state.topology,
-    m: state.layout,
-    l: state.layers.map((l) => [l.domain, l.tech, l.depth]),
-  };
-  const json = JSON.stringify(compact);
-  const bytes = new TextEncoder().encode(json);
-  let binary = "";
-  bytes.forEach((b) => {
-    binary += String.fromCharCode(b);
-  });
-  const encoded = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-  const url = new URL(window.location.href);
-  url.searchParams.set("s", encoded);
-  url.hash = "";
-  return url.toString();
-}
-
-function decodeStateFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const encoded = params.get("s");
-  if (!encoded) return null;
-  try {
-    const padded = encoded.replaceAll("-", "+").replaceAll("_", "/");
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    const json = new TextDecoder().decode(bytes);
-    const parsed = JSON.parse(json);
-    if (!parsed || !Array.isArray(parsed.l) || parsed.l.length === 0) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-// ==========================================================================
-// Mermaid Graph Generator (flowchart LR grouped by Expected Depth)
-// ==========================================================================
-
 function sanitizeMermaidLabel(text) {
   return String(text ?? "")
     .replaceAll('"', "'")
@@ -784,7 +765,7 @@ function sanitizeMermaidLabel(text) {
     .trim();
 }
 
-function buildMermaidGraph(state, diag, palette) {
+function buildMermaidGraph(state, palette) {
   const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
   const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
   const roleLabel = sanitizeMermaidLabel(
@@ -792,16 +773,15 @@ function buildMermaidGraph(state, diag, palette) {
   );
 
   const lines = [
-    `%% StackGraph Blueprint — Specific Role Spec (Apache-2.0, by Niels Roozemond)`,
-    `%% Specificity: ${diag.score}/100 (${diag.verdictText})`,
+    `%% Tech Stack Overview (Generated with StackGraph — Apache-2.0, by Niels Roozemond)`,
     `flowchart LR`,
     `  role["${roleLabel}"]:::role`,
   ];
 
   const tiers = [
-    { depth: 3, id: "core", title: "03 CORE / DAILY", edge: "==>", cls: "core" },
-    { depth: 2, id: "working", title: "02 WORKING KNOWLEDGE", edge: "-->", cls: "working" },
-    { depth: 1, id: "exposure", title: "01 EXPOSURE / NICE TO HAVE", edge: "-.->", cls: "exposure" },
+    { depth: 3, id: "core", title: "Core / Daily", edge: "==>", cls: "core" },
+    { depth: 2, id: "working", title: "Working Knowledge", edge: "-->", cls: "working" },
+    { depth: 1, id: "exposure", title: "Exposure / Nice to Have", edge: "-.->", cls: "exposure" },
   ];
 
   for (const tier of tiers) {
@@ -822,22 +802,22 @@ function buildMermaidGraph(state, diag, palette) {
 
   lines.push("");
   lines.push(
-    `  classDef role fill:${palette.ink},stroke:${palette.accent},color:${palette.canvas},stroke-width:3px`
+    `  classDef role fill:${palette.text},stroke:${palette.border},color:${palette.bg},stroke-width:1.5px`
   );
   lines.push(
-    `  classDef core fill:${palette.accent},stroke:${palette.ink},color:${palette.accentInk},stroke-width:3px`
+    `  classDef core fill:${palette.coreSoft},stroke:${palette.core},color:${palette.text},stroke-width:2px`
   );
   lines.push(
-    `  classDef working fill:${palette.surface},stroke:${palette.secondary},color:${palette.ink},stroke-width:2px`
+    `  classDef working fill:${palette.workSoft},stroke:${palette.work},color:${palette.text},stroke-width:1.5px`
   );
   lines.push(
-    `  classDef exposure fill:${palette.surfaceMuted},stroke:${palette.ink},color:${palette.ink},stroke-width:1.5px,stroke-dasharray: 5 5`
+    `  classDef exposure fill:${palette.expoSoft},stroke:${palette.expo},color:${palette.muted},stroke-width:1px,stroke-dasharray: 4 4`
   );
 
   return lines.join("\n");
 }
 
-function buildMarkdownSnippet(state, diag, shareUrl, mermaidCode) {
+function buildMarkdownSnippet(state, mermaidCode) {
   const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
   const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
   const rows = state.layers
@@ -845,9 +825,8 @@ function buildMarkdownSnippet(state, diag, shareUrl, mermaidCode) {
     .join("\n");
 
   return [
-    `## Tech Stack Blueprint: ${state.title}`,
+    `## Tech Stack: ${state.title}`,
     `**Team:** ${state.org} · **Level:** ${seniorLabel} · **Environment:** ${topoLabel}`,
-    `**Role Specificity:** ${diag.verdictText} (${diag.score}/100)`,
     "",
     "```mermaid",
     mermaidCode,
@@ -857,32 +836,28 @@ function buildMarkdownSnippet(state, diag, shareUrl, mermaidCode) {
     "| :--- | :--- | :--- |",
     rows,
     "",
-    `[View Interactive StackGraph](${shareUrl}) · Generated with StackGraph (Apache-2.0, by Niels Roozemond)`,
+    `Generated with StackGraph (Apache-2.0, by Niels Roozemond)`,
   ].join("\n");
 }
 
-function syncExportDialog(state, diag) {
-  const shareUrl = encodeStateToUrl(state);
-  const urlInput = document.getElementById("export-url");
+function syncExportDialog(state) {
   const mermaidArea = document.getElementById("export-mermaid");
   const mdArea = document.getElementById("export-markdown");
   const svgArea = document.getElementById("export-svg-code");
-  if (urlInput) urlInput.value = shareUrl;
   if (mermaidArea) mermaidArea.value = lastRenderedMermaid;
-  if (mdArea) mdArea.value = buildMarkdownSnippet(state, diag, shareUrl, lastRenderedMermaid);
+  if (mdArea) mdArea.value = buildMarkdownSnippet(state, lastRenderedMermaid);
   if (svgArea) svgArea.value = lastRenderedSvg;
-  return shareUrl;
 }
 
 // ==========================================================================
-// Main Render Cycle
+// Main Render Cycle (HTML-in-Canvas Live Preview + Fallback)
 // ==========================================================================
 
 function renderAll() {
   normalizeLayerCards();
   const state = readState();
   const diag = evaluateSpecificity(state);
-  const palette = PALETTES[getRenderedScheme()];
+  const palette = EXPORT_PALETTES[state.exportTheme];
 
   if (fullstackNudge) {
     fullstackNudge.hidden = !diag.vagueTitle;
@@ -900,29 +875,94 @@ function renderAll() {
     specificitySummaryEl.textContent = diag.summary;
   }
 
-  lastRenderedSvg =
-    state.layout === "matrix"
-      ? renderMatrixSvg(state, diag, palette)
-      : renderRadarSvg(state, diag, palette);
+  // Update standalone SVG & Mermaid outputs
+  const standalone = renderStandaloneExportSvg(state, diag, palette);
+  lastRenderedSvg = standalone.svg;
+  lastRenderedMermaid = buildMermaidGraph(state, palette);
 
-  lastRenderedMermaid = buildMermaidGraph(state, diag, palette);
+  // Sync the HTML-in-Canvas <article id="export-card" drawable> DOM subtree
+  const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
+  const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
+  if (exportCard) {
+    exportCard.dataset.exportTheme = state.exportTheme;
+  }
+  if (cardTitleEl) cardTitleEl.textContent = state.title;
+  if (cardMetaEl) cardMetaEl.textContent = `${state.org} · ${seniorLabel} · ${topoLabel}`;
+  if (cardCountsEl) {
+    cardCountsEl.textContent = `${diag.coreCount} Core · ${diag.workCount} Working · ${diag.expoCount} Exposure`;
+  }
+  if (cardChartEl) {
+    const innerChart = renderInnerChartSvg(state, palette);
+    cardChartEl.innerHTML = innerChart.svg;
+  }
 
-  morphTarget(graphStage, lastRenderedSvg);
-  morphTarget(stackTableEl, renderAccessibleTable(state));
+  // Match canvas aspect ratio to active layout
+  if (graphCanvas) {
+    graphCanvas.style.setProperty("--export-ratio", `${standalone.width} / ${standalone.height}`);
+    if (supportsHtmlInCanvas) {
+      graphCanvas.requestPaint();
+    } else {
+      paintFallbackCanvas();
+    }
+  }
+
+  if (stackTableEl) {
+    stackTableEl.innerHTML = renderAccessibleTable(state);
+  }
   if (mermaidPreviewEl) {
     mermaidPreviewEl.textContent = lastRenderedMermaid;
   }
-
   if (graphCaption) {
-    graphCaption.textContent = `StackGraph ${state.layout === "matrix" ? "matrix" : "radar"} blueprint for ${state.title} — ${state.org} (${diag.coreCount} Core, ${diag.workCount} Working, ${diag.expoCount} Exposure).`;
+    const engineNote = supportsHtmlInCanvas ? "HTML-in-Canvas" : "Canvas preview";
+    graphCaption.textContent = `${engineNote} (${state.layout === "matrix" ? "Matrix" : "Radar"}, ${state.exportTheme} card) for ${state.title} — ${state.org}.`;
   }
 
-  syncExportDialog(state, diag);
+  syncExportDialog(state);
 }
 
 // ==========================================================================
-// Downloads & Clipboard Helpers
+// Downloads & Clipboard Helpers (Direct Canvas Export — Zero Stored Links)
 // ==========================================================================
+
+function exportCanvasToPngBlob() {
+  return new Promise((resolve, reject) => {
+    // When HTML-in-Canvas is active, export directly from the live drawable canvas
+    if (supportsHtmlInCanvas && graphCanvas && graphCanvas.width > 0 && graphCanvas.height > 0) {
+      graphCanvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Canvas toBlob returned null"));
+      }, "image/png");
+      return;
+    }
+
+    // Fallback: crisp 2x export from the neutral standalone SVG via offscreen canvas
+    const blob = new Blob([lastRenderedSvg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const w = img.naturalWidth || 920;
+      const h = img.naturalHeight || 700;
+      const offscreen = document.createElement("canvas");
+      offscreen.width = w * scale;
+      offscreen.height = h * scale;
+      const ctx = offscreen.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+
+      offscreen.toBlob((pngBlob) => {
+        if (pngBlob) resolve(pngBlob);
+        else reject(new Error("Offscreen canvas toBlob returned null"));
+      }, "image/png");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("SVG image decode failed"));
+    };
+    img.src = url;
+  });
+}
 
 function downloadSvg() {
   const state = readState();
@@ -935,49 +975,13 @@ function downloadSvg() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  announce(`Downloaded SVG blueprint for ${state.title}.`);
-}
-
-function renderSvgToPngBlob() {
-  return new Promise((resolve, reject) => {
-    const svgEl = graphStage?.querySelector("svg");
-    const vb = svgEl?.viewBox?.baseVal;
-    const w = vb?.width || 920;
-    const h = vb?.height || 740;
-    const scale = 2;
-
-    const blob = new Blob([lastRenderedSvg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = w * scale;
-      canvas.height = h * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-
-      canvas.toBlob((pngBlob) => {
-        if (pngBlob) {
-          resolve(pngBlob);
-        } else {
-          reject(new Error("Canvas toBlob returned null"));
-        }
-      }, "image/png");
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("SVG image decode failed"));
-    };
-    img.src = url;
-  });
+  announce(`Downloaded neutral SVG graphic for ${state.title}.`);
 }
 
 async function downloadPng() {
   const state = readState();
   try {
-    const pngBlob = await renderSvgToPngBlob();
+    const pngBlob = await exportCanvasToPngBlob();
     const pngUrl = URL.createObjectURL(pngBlob);
     const a = document.createElement("a");
     a.href = pngUrl;
@@ -986,9 +990,9 @@ async function downloadPng() {
     a.click();
     a.remove();
     URL.revokeObjectURL(pngUrl);
-    announce(`Downloaded 2x PNG image for ${state.title}.`);
+    announce(`Downloaded PNG image for ${state.title}.`);
   } catch {
-    announce("Could not render PNG in this browser; please use Download SVG instead.");
+    announce("Could not export PNG in this browser; please use Download SVG instead.");
   }
 }
 
@@ -999,9 +1003,9 @@ async function copyPngImage() {
     return;
   }
   try {
-    const pngBlob = await renderSvgToPngBlob();
+    const pngBlob = await exportCanvasToPngBlob();
     await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
-    announce(`Copied 2x PNG image for ${state.title} to clipboard.`);
+    announce(`Copied PNG image for ${state.title} to clipboard.`);
   } catch {
     announce("Could not copy PNG image to clipboard; use Download PNG instead.");
   }
@@ -1026,73 +1030,21 @@ async function copyText(text, successMsg) {
     await navigator.clipboard.writeText(text);
     announce(successMsg);
   } catch {
-    announce("Clipboard access blocked. Open Embed & Code to copy manually.");
+    announce("Clipboard access blocked. Open Export Code to copy manually.");
   }
-}
-
-// ==========================================================================
-// Hydrate Form From Shared Stateful URL (?s=...)
-// ==========================================================================
-
-function hydrateFromUrl() {
-  const data = decodeStateFromUrl();
-  if (!data) return false;
-
-  const titleEl = document.getElementById("role-title");
-  const orgEl = document.getElementById("role-org");
-  const discEl = document.getElementById("role-discipline");
-  const senEl = document.getElementById("role-seniority");
-  const topoEl = document.getElementById("role-topology");
-
-  if (titleEl && typeof data.t === "string") titleEl.value = data.t;
-  if (orgEl && typeof data.o === "string") orgEl.value = data.o;
-  if (discEl && typeof data.d === "string") discEl.value = data.d;
-  if (senEl && typeof data.s === "string") senEl.value = data.s;
-  if (topoEl && typeof data.p === "string") topoEl.value = data.p;
-  if (data.m === "matrix" || data.m === "radar") {
-    const radio = document.querySelector(`input[name="graph_layout"][value="${data.m}"]`);
-    if (radio) radio.checked = true;
-  }
-
-  const templateCard = layersContainer.querySelector("[data-layer-card]");
-  if (templateCard && Array.isArray(data.l)) {
-    const fragment = document.createDocumentFragment();
-    data.l.slice(0, 10).forEach(([domain, tech, depth]) => {
-      const clone = templateCard.cloneNode(true);
-      const sel = clone.querySelector('select[name="layer_domain"]');
-      if (sel && DOMAIN_META[domain]) sel.value = domain;
-      const inp = clone.querySelector('input[name="layer_tech"]');
-      if (inp) inp.value = String(tech ?? "");
-      const targetDepth = Math.min(3, Math.max(1, Number(depth) || 2));
-      clone.querySelectorAll('input[type="radio"]').forEach((r) => {
-        r.checked = Number(r.value) === targetDepth;
-      });
-      fragment.append(clone);
-    });
-    layersContainer.replaceChildren(fragment);
-  }
-
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", "false");
-  });
-
-  announce(`Restored shared StackGraph for ${data.t || "vacancy"}.`);
-  return true;
 }
 
 // ==========================================================================
 // Event Wiring (Form, HTMX v4 Lifecycle, Buttons)
 // ==========================================================================
 
-// Instant live graph preview on form edits (never auto-submits or navigates)
 form?.addEventListener("input", renderAll);
 form?.addEventListener("change", renderAll);
 
-document.querySelectorAll('input[name="graph_layout"]').forEach((radio) => {
+document.querySelectorAll('input[name="graph_layout"], input[name="export_theme"]').forEach((radio) => {
   radio.addEventListener("change", renderAll);
 });
 
-// Explicit form submit validates, updates URL cleanly, and announces
 form?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!form.checkValidity()) {
@@ -1103,12 +1055,9 @@ form?.addEventListener("submit", (event) => {
   }
   renderAll();
   const state = readState();
-  const url = encodeStateToUrl(state);
-  window.history.replaceState(null, "", url);
-  announce(`StackGraph updated and synced to URL for ${state.title}.`);
+  announce(`Updated live canvas preview for ${state.title}.`);
 });
 
-// Remove layer card handler (delegated)
 layersContainer?.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-remove-layer]");
   if (!btn) return;
@@ -1151,7 +1100,6 @@ document.body.addEventListener("htmx:after:swap", (event) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.preset === presetSlug));
     });
 
-    // Clear bridge marker so adding individual rows doesn't overwrite user edits
     delete presetMeta.dataset.presetSlug;
   }
 
@@ -1164,7 +1112,6 @@ document.body.addEventListener("htmx:after:swap", (event) => {
 
   if (touchedLayers) {
     renderAll();
-    // If a single new layer row was appended via + Add Stack Layer, focus its domain select
     if (!loadedPreset && sourceEl?.id === "add-layer-btn") {
       const lastCard = layersContainer.lastElementChild;
       lastCard?.querySelector('select[name="layer_domain"]')?.focus();
@@ -1187,17 +1134,9 @@ document.getElementById("download-mmd-btn")?.addEventListener("click", downloadM
 document.getElementById("download-mmd-inline-btn")?.addEventListener("click", downloadMermaid);
 document.getElementById("dialog-download-mmd-btn")?.addEventListener("click", downloadMermaid);
 document.getElementById("dialog-download-png-btn")?.addEventListener("click", downloadPng);
-document.getElementById("copy-link-btn")?.addEventListener("click", () => {
-  const state = readState();
-  const url = encodeStateToUrl(state);
-  window.history.replaceState(null, "", url);
-  copyText(url, "Shareable StackGraph URL copied to clipboard.");
-});
 
-// Refresh dialog fields when opened
 document.getElementById("open-export-btn")?.addEventListener("click", () => {
-  const state = readState();
-  syncExportDialog(state, evaluateSpecificity(state));
+  syncExportDialog(readState());
 });
 
 exportDialog?.addEventListener("click", (event) => {
@@ -1210,5 +1149,4 @@ exportDialog?.addEventListener("click", (event) => {
 });
 
 // Initial boot
-hydrateFromUrl();
 renderAll();
