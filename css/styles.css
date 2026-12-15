@@ -620,6 +620,7 @@ fieldset {
 /* Form field container (Gestalt proximity) */
 .field {
   display: grid;
+  align-content: start;
   gap: var(--space-2xs);
   min-inline-size: 0;
 
@@ -643,6 +644,7 @@ fieldset {
 .field-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: end;
   gap: var(--space-md);
 
   @media (min-width: 38rem) {
@@ -1032,60 +1034,7 @@ aside[role="note"],
   }
 }
 
-/* Specificity Diagnostic Strip */
-.specificity-bar {
-  background: var(--surface-muted);
-  border: var(--border-thin) solid var(--ink);
-  padding: var(--space-sm);
-  display: grid;
-  gap: var(--space-xs);
-
-  & > div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-  }
-
-  & strong[data-verdict] {
-    padding: 0.2em 0.55em;
-    border: var(--border-thin) solid var(--ink);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  & strong[data-verdict="focused"] {
-    background: var(--ok);
-    color: var(--ok-ink);
-  }
-
-  & strong[data-verdict="broad"] {
-    background: var(--warn);
-    color: var(--warn-ink);
-  }
-
-  & strong[data-verdict="unicorn"] {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  & meter {
-    width: 100%;
-    height: 14px;
-    border: var(--border-thin) solid var(--ink);
-    background: var(--surface);
-  }
-
-  & p {
-    font-size: 0.88rem;
-    color: var(--ink-muted);
-  }
-}
-
-/* Live Canvas Preview Stage & Unopinionated Vacancy Export Card */
+/* Live Canvas Preview Stage & Export Card */
 figure {
   display: grid;
   gap: var(--space-xs);
@@ -1169,16 +1118,6 @@ figure {
     padding: 16px 24px;
     background: var(--card-surface);
     border-block-end: 3px solid var(--card-border);
-
-    & .card-eyebrow {
-      margin: 0 0 4px;
-      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--card-core);
-    }
 
     & h3 {
       margin: 0;

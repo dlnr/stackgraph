@@ -168,9 +168,6 @@ const fullstackNudge = document.getElementById("fullstack-nudge");
 const roleScopeNote = document.getElementById("role-scope-note");
 const updateGraphBtn = document.getElementById("update-graph-btn");
 const graphPreviewSection = document.getElementById("graph-preview");
-const specificityVerdictEl = document.getElementById("specificity-verdict");
-const specificityMeterEl = document.getElementById("specificity-meter");
-const specificitySummaryEl = document.getElementById("specificity-summary");
 const exportDialog = document.getElementById("export-dialog");
 const techDatalistsEl = document.getElementById("tech-datalists");
 const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
@@ -285,7 +282,7 @@ function drawFallbackCanvas2D(state, palette) {
   if (!graphCanvas || !graphCtx) return;
 
   const width = 920;
-  const headerH = 104;
+  const headerH = 84;
   const footerH = 44;
   const isMatrix = state.layout === "matrix";
   const rowHeight = 76;
@@ -338,17 +335,13 @@ function drawFallbackCanvas2D(state, palette) {
 
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
-  ctx.fillStyle = palette.core;
-  ctx.font = `800 11px ${MONO_FONT}`;
-  ctx.fillText("STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC", 28, 30);
-
   ctx.fillStyle = palette.text;
   ctx.font = `900 25px ${SANS_FONT}`;
-  ctx.fillText(safeTitle.toUpperCase(), 28, 62);
+  ctx.fillText(safeTitle.toUpperCase(), 28, 40);
 
   ctx.fillStyle = palette.muted;
   ctx.font = `600 12.5px ${MONO_FONT}`;
-  ctx.fillText(safeMeta, 28, 86);
+  ctx.fillText(safeMeta, 28, 65);
 
   // Header divider (3px)
   ctx.beginPath();
@@ -426,7 +419,7 @@ function drawFallbackCanvas2D(state, palette) {
     });
   } else {
     const cx = 460;
-    const cy = 420;
+    const cy = 400;
     const maxR = 168;
     const rings = [
       { level: 1, r: maxR * 0.36, tag: "EXPO" },
@@ -585,9 +578,9 @@ function drawFallbackCanvas2D(state, palette) {
 
       const techLines = wrapText(pt.layer.tech, align === "center" ? 34 : 26, 2);
       if (align === "center" && sin < -0.5) {
-        ly = Math.max(132, cy - maxR - 28 - techLines.length * 14);
+        ly = Math.max(112, cy - maxR - 28 - techLines.length * 14);
       } else if (align === "center" && sin > 0.5) {
-        ly = Math.min(646, cy + maxR + 34);
+        ly = Math.min(626, cy + maxR + 34);
       }
       lx = Math.max(24, Math.min(width - 24, lx + offsetX));
 
@@ -678,7 +671,7 @@ function drawFallbackCanvas2D(state, palette) {
   ctx.textAlign = "right";
   ctx.fillStyle = palette.muted;
   ctx.font = `700 10.5px ${MONO_FONT}`;
-  ctx.fillText("STACKGRAPH · MAKE IT SPECIFIC", width - 28, fy + 26);
+  ctx.fillText("dlnr.github.io/stackgraph/", width - 28, fy + 26);
 
   // Outer 3px brutalist frame
   ctx.strokeStyle = palette.border;
@@ -951,48 +944,6 @@ function readState() {
 }
 
 // ==========================================================================
-// Role Specificity Diagnostic (Builder UI Guidance Only)
-// ==========================================================================
-
-function evaluateSpecificity(state) {
-  const coreCount = state.layers.filter((l) => l.depth === 3).length;
-  const workCount = state.layers.filter((l) => l.depth === 2).length;
-  const expoCount = state.layers.filter((l) => l.depth === 1).length;
-  const vagueTitle = VAGUE_TITLE_RE.test(state.title);
-
-  let score = 96;
-  let verdict = "focused";
-  let verdictText = "Sharp Specialist";
-  let summary = `${coreCount} Core, ${workCount} Working, ${expoCount} Exposure — realistic T-shaped scope candidates can trust.`;
-
-  if (vagueTitle) score -= 42;
-  if (coreCount >= 5) score -= (coreCount - 3) * 18;
-  else if (coreCount === 4) score -= 18;
-  else if (coreCount === 0) score -= 35;
-  if (state.layers.length > 8) score -= (state.layers.length - 8) * 8;
-
-  score = Math.max(12, Math.min(100, score));
-
-  if (vagueTitle || coreCount >= 5) {
-    verdict = "unicorn";
-    verdictText = "Unicorn Alert";
-    summary = vagueTitle
-      ? `Vague catch-all title detected (${coreCount} Core domains). Split the role or name the real primary craft.`
-      : `${coreCount} Core/Daily domains exceeds realistic human depth. Split into 2 distinct vacancies or demote secondary layers to Working/Exposure.`;
-  } else if (coreCount === 0) {
-    verdict = "broad";
-    verdictText = "Missing Core Focus";
-    summary = `No domain is marked Core / Daily. Pick 1–3 primary areas so candidates know where they will spend 70%+ of their week.`;
-  } else if (coreCount === 4) {
-    verdict = "broad";
-    verdictText = "Broad Scope";
-    summary = `${coreCount} Core, ${workCount} Working, ${expoCount} Exposure — borderline wide. Confirm whether one Core layer is actually Working knowledge.`;
-  }
-
-  return { score, verdict, verdictText, summary, coreCount, workCount, expoCount, vagueTitle };
-}
-
-// ==========================================================================
 // Original Full Brutalist StackGraph Blueprint SVG Renderers (Radar & Matrix)
 // ==========================================================================
 
@@ -1206,7 +1157,7 @@ function renderInnerChartSvg(state, palette) {
 
 function renderStandaloneExportSvg(state, palette) {
   const width = 920;
-  const headerH = 104;
+  const headerH = 84;
   const footerH = 44;
   const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
   const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
@@ -1250,9 +1201,8 @@ function renderStandaloneExportSvg(state, palette) {
   <!-- Architectural Title Block -->
   <rect x="0" y="0" width="${width}" height="${headerH}" fill="${palette.surface}"/>
   <line x1="0" y1="${headerH}" x2="${width}" y2="${headerH}" stroke="${palette.border}" stroke-width="3"/>
-  <text x="28" y="30" font-family='${MONO_FONT}' font-size="11" font-weight="800" letter-spacing="1.5" fill="${palette.core}">STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC</text>
-  <text x="28" y="62" font-family='${SANS_FONT}' font-size="25" font-weight="900" fill="${palette.text}">${escapeXml(safeTitle.toUpperCase())}</text>
-  <text x="28" y="86" font-family='${MONO_FONT}' font-size="12.5" font-weight="600" fill="${palette.muted}">${escapeXml(safeMeta)}</text>
+  <text x="28" y="40" font-family='${SANS_FONT}' font-size="25" font-weight="900" fill="${palette.text}">${escapeXml(safeTitle.toUpperCase())}</text>
+  <text x="28" y="65" font-family='${MONO_FONT}' font-size="12.5" font-weight="600" fill="${palette.muted}">${escapeXml(safeMeta)}</text>
 
   <!-- Chart Plot -->
   <g transform="translate(0, ${headerH})">
@@ -1273,7 +1223,7 @@ function renderStandaloneExportSvg(state, palette) {
     <polygon points="202,15 208.5,21.5 202,28 195.5,21.5" fill="${palette.surfaceMuted}" stroke="${palette.border}" stroke-width="2"/>
     <text x="216" y="26" font-family='${MONO_FONT}' font-size="11" font-weight="800" fill="${palette.text}">EXPOSURE</text>
 
-    <text x="${width - 28}" y="26" text-anchor="end" font-family='${MONO_FONT}' font-size="10.5" font-weight="700" fill="${palette.muted}">STACKGRAPH · MAKE IT SPECIFIC</text>
+    <text x="${width - 28}" y="26" text-anchor="end" font-family='${MONO_FONT}' font-size="10.5" font-weight="700" fill="${palette.muted}">dlnr.github.io/stackgraph/</text>
   </g>
 
   <rect x="1.5" y="1.5" width="${width - 3}" height="${totalH - 3}" fill="none" stroke="${palette.border}" stroke-width="3"/>
@@ -1479,26 +1429,13 @@ function renderAll() {
   syncTechDatalists(currentDiscipline);
   normalizeLayerCards(currentDiscipline);
   const state = readState();
-  const diag = evaluateSpecificity(state);
   const palette = EXPORT_PALETTES[state.exportTheme];
 
   if (fullstackNudge) {
-    fullstackNudge.hidden = !diag.vagueTitle;
+    fullstackNudge.hidden = !VAGUE_TITLE_RE.test(state.title);
   }
 
   renderScopeBoundary(state);
-
-  if (specificityVerdictEl) {
-    specificityVerdictEl.textContent = diag.verdictText;
-    specificityVerdictEl.dataset.verdict = diag.verdict;
-  }
-  if (specificityMeterEl) {
-    specificityMeterEl.value = diag.score;
-    specificityMeterEl.textContent = `${diag.score}%`;
-  }
-  if (specificitySummaryEl) {
-    specificitySummaryEl.textContent = diag.summary;
-  }
 
   // Update standalone SVG & Mermaid outputs
   const standalone = renderStandaloneExportSvg(state, palette);
