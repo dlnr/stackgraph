@@ -1,0 +1,361 @@
+{
+  "domains": {
+    "languages": [
+      "TypeScript 5, ES2025, HTMX v4",
+      "Go 1.24, Concurrency & Profiling",
+      "Python 3.13, FastAPI, Pydantic, AsyncIO",
+      "Java 21, Spring Boot 3, Gradle",
+      "C# / .NET 9, ASP.NET Core, Entity Framework",
+      "Rust, Tokio, Axum, SQLx",
+      "Node.js 22, TypeScript, Fastify",
+      "PHP 8.4, Symfony / Laravel, Composer"
+    ],
+    "frontend": [
+      "Semantic HTML5, Modern CSS, Web Components, WCAG 2.2 AA",
+      "React 19, TypeScript, CSS Modules, Design Systems",
+      "Vue 3, Nuxt, TypeScript, Pinia",
+      "Angular 19, TypeScript, Signals, RxJS",
+      "Svelte 5, SvelteKit, TypeScript, Vanilla CSS",
+      "HTMX v4, Server-Rendered HTML, Classless CSS"
+    ],
+    "apis": [
+      "OpenAPI / REST, HTTP Caching, JSON Schema",
+      "gRPC, Protocol Buffers, Service Mesh",
+      "GraphQL, Apollo / Relay, Schema Federation",
+      "Apache Kafka, Event-Driven Contracts, Avro / Protobuf",
+      "WebSockets, Server-Sent Events (SSE), Async Messaging",
+      "Webhooks, Idempotency Keys, Rate Limiting"
+    ],
+    "data": [
+      "PostgreSQL 17, Migrations, Indexing, Redis",
+      "MySQL 8 / MariaDB, Read Replicas, Query Tuning",
+      "SQL, BigQuery / Snowflake, dbt, Dimensional Modeling",
+      "DuckDB, Apache Iceberg, Parquet, Lakehouse",
+      "MongoDB / DynamoDB, Document & Key-Value Modeling",
+      "ClickHouse / TimescaleDB, High-Volume Analytics"
+    ],
+    "cloud": [
+      "AWS (ECS/EKS, VPC, IAM, S3, RDS), Terraform",
+      "Google Cloud (GKE, Cloud Run, IAM, Cloud SQL), Terraform",
+      "Azure (AKS, Container Apps, Entra ID, Bicep / Terraform)",
+      "Kubernetes, Helm, Linux Networking, Service Mesh",
+      "Cloudflare Workers, Edge CDN, DNS, Zero-Trust Tunnels",
+      "Docker, Podman, Bare-Metal Linux, Ansible"
+    ],
+    "delivery": [
+      "GitHub Actions, Docker, Preview Environments, SBOM",
+      "GitLab CI/CD, Container Registry, Semantic Release",
+      "Argo CD, GitOps, Kubernetes Progressive Delivery",
+      "Buildkite / CircleCI, Monorepo Caching, Release Trains",
+      "Azure DevOps Pipelines, Artifact Signing, Feature Flags",
+      "Fastlane, Xcode Cloud, Google Play Console CI"
+    ],
+    "quality": [
+      "Playwright E2E, Core Web Vitals, Accessibility Audits",
+      "OpenTelemetry, Prometheus, Grafana, SLO Error Budgets",
+      "Vitest / Jest, Testing Library, Contract Testing",
+      "Datadog / Honeycomb, Distributed Tracing, Incident Response",
+      "k6 / Locust Load Testing, Performance Budgets, Profiling",
+      "Sentry Crash Telemetry, Structured Logging, Runbooks"
+    ],
+    "security": [
+      "OAuth2 / OIDC, Passkeys (WebAuthn), RBAC / ABAC",
+      "OWASP ASVS, Threat Modeling, SAST / DAST",
+      "CSP Headers, XSS / CSRF Prevention, Dependency Pinning",
+      "Cloud IAM Least Privilege, KMS, Secrets Management",
+      "mTLS, Zero-Trust Networking, Container Hardening",
+      "SLSA Supply-Chain Security, SBOM, Sigstore / Cosign"
+    ],
+    "mobile": [
+      "Swift 6, SwiftUI, UIKit, Structured Concurrency (iOS)",
+      "Kotlin, Jetpack Compose, Coroutines, Hilt (Android)",
+      "React Native, TypeScript, New Architecture, Expo",
+      "Flutter, Dart, Platform Channels, Riverpod",
+      "Kotlin Multiplatform (KMP), Shared Domain Logic",
+      "Offline-First SQLite / CoreData / Room Sync"
+    ],
+    "ai": [
+      "Python, PyTorch 2, Hugging Face, ONNX Runtime",
+      "vLLM, Triton Inference Server, GPU Serving, TensorRT",
+      "LLM Evaluation Harnesses, Promptfoo, RAGAS, Guardrails",
+      "pgvector / Qdrant, Embeddings, Hybrid Retrieval (RAG)",
+      "Ray / Kubeflow, Feature Stores, Experiment Tracking (MLflow)",
+      "Gemini / OpenAI / Anthropic APIs, Structured Outputs, Tool Use"
+    ]
+  },
+  "roles": {
+    "frontend-systems": {
+      "frontend": [
+        "Semantic HTML5, Modern CSS, Web Components, WCAG 2.2 AA",
+        "React 19, TypeScript, Design Tokens, Storybook",
+        "Vue 3, TypeScript, Accessible Component Libraries",
+        "Angular 19, Signals, Material / Custom Design System",
+        "Svelte 5, Progressive Enhancement, Modern CSS"
+      ],
+      "languages": [
+        "TypeScript 5, ES2025, HTMX v4",
+        "TypeScript 5, ES2025, Node.js Tooling, Vite",
+        "JavaScript (ES2025), Web Platform APIs, CSS Nesting",
+        "TypeScript, WebAssembly (Wasm), Canvas / WebGL"
+      ],
+      "quality": [
+        "Playwright E2E, Core Web Vitals, Accessibility Audits (Axe)",
+        "Vitest, Testing Library, Visual Regression (Chromatic)",
+        "Lighthouse CI, RUM Telemetry, Bundle Size Budgets",
+        "Screen Reader Testing (NVDA / VoiceOver), Keyboard UX"
+      ],
+      "apis": [
+        "HTTP Caching, REST / Hypermedia Contracts, Auth Sessions",
+        "OpenAPI Typed Clients, Fetch API, Optimistic UI",
+        "GraphQL (Apollo / Relay), Pagination, Error Boundaries",
+        "Server-Sent Events (SSE), WebSockets, Streaming UI"
+      ],
+      "delivery": [
+        "GitHub Actions, Preview Environments, Bundle Budgets",
+        "npm / pnpm Workspaces, Turborepo, Design Token Pipelines",
+        "GitLab CI, CDN Cache Invalidation, Canary Rollouts"
+      ],
+      "security": [
+        "CSP Headers, XSS Prevention, OAuth2 / PKCE Flows",
+        "Trusted Types, Sanitizer API, Passkeys (WebAuthn)",
+        "SameSite Cookies, CORS, Subresource Integrity (SRI)"
+      ]
+    },
+    "backend-services": {
+      "languages": [
+        "Go 1.24, Concurrency, Profiling, Standard Library",
+        "Java 21, Spring Boot 3, Virtual Threads, Gradle",
+        "C# / .NET 9, ASP.NET Core, Minimal APIs",
+        "Rust, Tokio, Axum, SQLx, Zero-Copy Parsing",
+        "Python 3.13, FastAPI / Django, Pydantic, AsyncIO",
+        "Node.js 22, TypeScript, Fastify / NestJS"
+      ],
+      "data": [
+        "PostgreSQL 17, Migrations, Redis, Transactional Outbox",
+        "MySQL 8, Connection Pooling, Indexing, Read Replicas",
+        "SQL Server / PostgreSQL, CQRS, Event Sourcing",
+        "DynamoDB / MongoDB, Partition Keys, Caching Layers"
+      ],
+      "apis": [
+        "OpenAPI / REST, gRPC, Kafka Event Contracts",
+        "RESTful HTTP, Idempotency, Webhooks, Rate Limiting",
+        "GraphQL Federation, Async Queues (RabbitMQ / SQS)",
+        "gRPC, Protobuf Versioning, Service-to-Service Auth"
+      ],
+      "quality": [
+        "OpenTelemetry, Contract Tests, SLO Error Budgets",
+        "Testcontainers, Integration Suites, Load Testing (k6)",
+        "Prometheus, Structured JSON Logging, Chaos Drills"
+      ],
+      "security": [
+        "OIDC / JWT, Row-Level Authorization, Secrets Hygiene",
+        "OAuth2 Scopes, API Gateway AuthZ, Audit Trails",
+        "Input Validation, Encryption at Rest / TLS, Rate Limits"
+      ],
+      "cloud": [
+        "Docker, Kubernetes Deployments, Terraform Reading",
+        "AWS (ECS, RDS, SQS, IAM), Infrastructure as Code",
+        "Google Cloud Run, Cloud SQL, Pub/Sub, IAM"
+      ]
+    },
+    "platform-sre": {
+      "cloud": [
+        "Kubernetes, Terraform / OpenTofu, AWS / GCP Networking, Linux",
+        "AWS (EKS, VPC, Transit Gateway, IAM), Terraform",
+        "Google Cloud (GKE, VPC, Cloud Armor), Crossplane",
+        "Azure (AKS, VNet, Entra ID), Bicep / Terraform",
+        "Bare-Metal Linux, eBPF, Cilium, BGP / Load Balancing"
+      ],
+      "delivery": [
+        "GitOps (Argo CD / Flux), Build Pipelines, Artifact Signing",
+        "GitHub Actions, Self-Hosted Runners, Golden Templates",
+        "GitLab CI, Helm Charts, Progressive Canary Rollouts",
+        "Internal Developer Portal (Backstage), Paved Roads"
+      ],
+      "quality": [
+        "Prometheus, Grafana, OpenTelemetry, Incident Response",
+        "Datadog / Honeycomb, Error Budgets, Blameless Postmortems",
+        "SLO / SLI Engineering, Synthetic Monitoring, Pager Hygiene",
+        "Chaos Engineering, Game Days, Capacity Planning"
+      ],
+      "security": [
+        "IAM Least Privilege, mTLS, Policy-as-Code (OPA / Kyverno)",
+        "Vault / Cloud KMS, Workload Identity, Runtime Hardening",
+        "Network Policies, Vulnerability Scanning (Trivy), CIS Benchmarks"
+      ],
+      "languages": [
+        "Go, Python, Bash Automation Tooling",
+        "Go (Kubernetes Operators / CRDs), HCL, Shell",
+        "Python, Ansible, TypeScript (CDK / Pulumi)"
+      ],
+      "data": [
+        "Managed RDS / Cloud SQL Operations, Backup & DR Drills",
+        "PostgreSQL HA (CloudNativePG), Failover & PitR",
+        "Kafka / Redis Cluster Operations, Storage Classes"
+      ]
+    },
+    "data-engineer": {
+      "data": [
+        "SQL, BigQuery / Snowflake, DuckDB, Dimensional Modeling",
+        "Databricks, Apache Spark, Delta Lake / Iceberg",
+        "PostgreSQL, ClickHouse, Star Schema & Slowly Changing Dimensions",
+        "Microsoft Fabric / Redshift, Lakehouse Architecture"
+      ],
+      "languages": [
+        "Python 3.13, dbt, Dagster / Airflow",
+        "SQL (Window Functions, CTEs), Python, Polars / PySpark",
+        "Scala / Python, Apache Spark, dbt Core"
+      ],
+      "quality": [
+        "Data Contracts, Schema Drift Checks, Lineage & SLAs",
+        "dbt Tests, Great Expectations / Soda, Freshness Monitors",
+        "OpenLineage, Data Observability, Backfill Idempotency"
+      ],
+      "cloud": [
+        "Object Storage (GCS / S3), Partitioning, FinOps Cost Controls",
+        "AWS (S3, Glue, Athena, EMR), Terraform",
+        "GCP (GCS, BigQuery, Dataflow, Composer)"
+      ],
+      "apis": [
+        "CDC Streams (Debezium), Kafka / PubSub Ingestion",
+        "REST / GraphQL Ingestion, Fivetran / Airbyte / dlt",
+        "Apache Flink / Beam, Streaming Event Schemas"
+      ],
+      "security": [
+        "PII Masking, Column-Level Access, Audit Trails",
+        "GDPR / Retention Policies, Data Catalogs, Row-Level Security",
+        "Service Accounts, Encryption Keys, Compliance Lineage"
+      ]
+    },
+    "security-appsec": {
+      "security": [
+        "Threat Modeling, OAuth2 / OIDC, SAST / DAST, OWASP ASVS",
+        "Secure Code Review, Cryptography Hygiene, AuthN / AuthZ",
+        "Bug Bounty Triage, Red-Team Remediation, AppSec Champions",
+        "Zero-Trust Architecture, Passkeys, Session Security"
+      ],
+      "apis": [
+        "API AuthZ Reviews, Zero-Trust Boundaries, Webhooks",
+        "OWASP API Top 10, BOLA / IDOR Prevention, mTLS",
+        "GraphQL Query Depth Limits, Rate Limiting, JWT Validation"
+      ],
+      "delivery": [
+        "CI Security Gates, SBOM, Dependency Pinning, SLSA",
+        "Semgrep, CodeQL, Trivy, Secret Scanning in GitHub Actions",
+        "Sigstore / Cosign, Reproducible Builds, Artifact Provenance"
+      ],
+      "cloud": [
+        "Cloud IAM Posture, Container Hardening, Network Policy",
+        "AWS / GCP Security Hub, CSPM, Least-Privilege Roles",
+        "Kubernetes Pod Security Standards, Falco, Secrets Rotation"
+      ],
+      "languages": [
+        "TypeScript, Go or Python Code Auditing",
+        "Java / C# / Go Vulnerability Triage & Secure Patches",
+        "Python / Go Security Automation & Custom Semgrep Rules"
+      ],
+      "quality": [
+        "Detection Engineering, Audit Logging, Triage Playbooks",
+        "SIEM Alerting, Security Regression Tests, Incident Drills"
+      ]
+    },
+    "mobile-engineer": {
+      "mobile": [
+        "Swift 6, SwiftUI, UIKit, Structured Concurrency (iOS)",
+        "Kotlin, Jetpack Compose, Coroutines, Material 3 (Android)",
+        "React Native, TypeScript, Fabric / TurboModules, Expo",
+        "Flutter, Dart, Native Platform Channels, Riverpod",
+        "Kotlin Multiplatform (KMP), Shared Business Logic"
+      ],
+      "languages": [
+        "Swift 6 / Kotlin, Typed State Architecture, Concurrency",
+        "TypeScript 5, Native Modules (Swift / Kotlin Bridges)",
+        "Dart 3, Immutable State, Async Streams"
+      ],
+      "data": [
+        "SQLite / CoreData / SwiftData Offline Sync, Local Caching",
+        "Room / SQLDelight, Conflict Resolution, Background Sync",
+        "Encrypted Keychain / Keystore, Token Refresh Storage"
+      ],
+      "quality": [
+        "VoiceOver / TalkBack, Startup Latency, Crash Telemetry",
+        "XCTest / XCUITest, Espresso / Compose UI Tests, Maestro",
+        "Sentry / Crashlytics, Frame-Drop Profiling, Memory Leaks"
+      ],
+      "apis": [
+        "Versioned REST / GraphQL, Pagination, Retry Policies",
+        "Certificate Pinning, Push Notifications (APNs / FCM), Deep Links",
+        "gRPC / WebSockets, Bandwidth-Aware Payloads"
+      ],
+      "delivery": [
+        "Fastlane, TestFlight / Play Console CI Automation",
+        "Xcode Cloud / GitHub Actions, Code Signing, Staged Rollouts",
+        "EAS Build, Release Trains, Feature Flags"
+      ]
+    },
+    "ai-ml-systems": {
+      "ai": [
+        "vLLM, Triton Inference Server, GPU Serving, Latency Tuning",
+        "PyTorch 2, Hugging Face, ONNX Runtime, Quantization",
+        "LLM Evaluation Harnesses, Promptfoo, RAGAS, Guardrails",
+        "pgvector / Qdrant, Hybrid Retrieval (RAG), Chunking Pipelines",
+        "Structured Tool Calling, Agentic Workflows, Cost / Token Routing"
+      ],
+      "languages": [
+        "Python 3.13, FastAPI, AsyncIO, Typed Schemas (Pydantic)",
+        "Python + C++ / CUDA / Rust Inference Extensions",
+        "Go / TypeScript Model Gateway & Orchestration Services"
+      ],
+      "data": [
+        "Feature Stores, Vector Indexes, Golden Eval Datasets",
+        "Parquet / Iceberg Training Datasets, Deduplication, Versioning",
+        "PostgreSQL + pgvector, Redis Semantic Cache, Blob Storage"
+      ],
+      "cloud": [
+        "Kubernetes GPU Scheduling, Ray Serve, Autoscaling",
+        "AWS (SageMaker / EKS GPU) or GCP (Vertex AI / GKE GPU)",
+        "Terraform, GPU Quota Management, Inference FinOps"
+      ],
+      "quality": [
+        "Offline & Online Evals, Hallucination / Drift Monitoring",
+        "OpenTelemetry LLM Traces, Latency P95 / TTFT Budgets",
+        "A/B Model Rollouts, Shadow Traffic, Regression Gates"
+      ],
+      "security": [
+        "Prompt Injection Defenses, PII Redaction, Output Filtering",
+        "Model Access Controls, Tenant Isolation, Audit Logging"
+      ]
+    },
+    "qa-automation": {
+      "quality": [
+        "Playwright E2E, TypeScript, Visual Regression, Axe-core",
+        "Cypress / WebdriverIO, Cross-Browser Matrix, Flake Triage",
+        "k6 / Locust Performance & Load Testing, SLO Gates",
+        "Pact Contract Testing, OpenAPI Schema Validation",
+        "Exploratory Testing, Risk-Based Test Strategy, Bug Triage"
+      ],
+      "languages": [
+        "TypeScript 5, Node.js, Playwright Test Runner",
+        "Python 3.13, pytest, Requests / Playwright",
+        "Java / Kotlin, JUnit 5, RestAssured / Appium"
+      ],
+      "delivery": [
+        "GitHub Actions Parallel Sharding, PR Quality Gates",
+        "Ephemeral Test Environments, Docker Compose, Test Data Seeding",
+        "GitLab CI, Allure / HTML Test Reports, Release Sign-Off"
+      ],
+      "apis": [
+        "REST / GraphQL Contract & Schema Testing, WireMock",
+        "Event / Webhook Integration Testing, Synthetic Fixtures"
+      ],
+      "frontend": [
+        "WCAG 2.2 AA Accessibility Automation, Screen Reader Checks",
+        "Component Testing, Responsive Viewport & Network Throttling"
+      ],
+      "mobile": [
+        "Maestro / Appium / Detox Mobile E2E, Device Farms",
+        "XCUITest / Espresso, Real-Device Regression Suites"
+      ]
+    }
+  }
+}

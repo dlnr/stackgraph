@@ -17,9 +17,9 @@
   <meta name="author" content="Niels Roozemond">
   <meta name="htmx-config" content='{"defaultSwap":"innerMorph"}'>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/styles.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1" integrity="sha384-Qp9rdC8H7EqOoX+nR0P3RPG2Noji+qdwJlGpfzwQJsfOpp3sGwIdSP9xO3+UlEhn" crossorigin="anonymous" defer></script>
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=8"></script>
 </head>
 <body>
   <a href="#main-heading" class="skip-link">Skip to main content</a>
@@ -37,7 +37,6 @@
     <nav aria-label="Primary">
       <a href="#builder">Builder</a>
       <a href="#graph-preview">Graph</a>
-      <a href="#manifesto">Manifesto</a>
       <button type="button" id="theme-toggle" class="theme-toggle">
         <span class="icon-dark">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
@@ -57,33 +56,12 @@
   </header>
 
   <main>
-    <header>
-      <p>Open-Source Hiring Blueprint Tool · Apache-2.0</p>
-      <h1 id="main-heading" tabindex="-1">Stop hiring "fullstack" unicorns. Graph the real stack.</h1>
-      <p>
-        There is no such thing as a fullstack engineer in today's software landscape.
-        Replace vague buzzword lists with a specific, high-contrast visual blueprint so candidates immediately see the real environment, primary domains, and expected depth before they apply.
-      </p>
-      <dl>
-        <div>
-          <dt>01 Specific</dt>
-          <dd>Real engineering tracks, never catch-all wishlists</dd>
-        </div>
-        <div>
-          <dt>02 Honest Depth</dt>
-          <dd>Separates daily core work from nice-to-have exposure</dd>
-        </div>
-        <div>
-          <dt>03 Vacancy-Ready</dt>
-          <dd>Neutral, unopinionated PNG, SVG, Mermaid &amp; Markdown exports</dd>
-        </div>
-      </dl>
-    </header>
+    <h1 id="main-heading" class="visually-hidden" tabindex="-1">StackGraph — Tech Stack Blueprint Builder</h1>
 
     <section class="preset-bar">
       <header>
-        <h2 id="presets-heading">Start From a Specific Role Blueprint</h2>
-        <p>Loaded as semantic HTML partials via HTMX v4 — customize every layer below.</p>
+        <h2 id="presets-heading">Role Blueprints</h2>
+        <p>Start from a specific engineering track and customize every layer below.</p>
       </header>
       <nav aria-label="Role blueprints"
            hx-target:inherited="#stack-layers"
@@ -104,9 +82,7 @@
 
     <div class="workspace">
       <section id="builder">
-        <form id="stack-form" aria-labelledby="builder-heading" action="#graph-preview" method="GET">
-          <h2 id="builder-heading">1. Define the Real Role</h2>
-
+        <form id="stack-form" aria-label="Vacancy stack builder" action="#graph-preview" method="GET">
           <fieldset>
             <legend>Vacancy Profile</legend>
 
@@ -126,7 +102,7 @@
 
             <aside id="fullstack-nudge" role="note" hidden>
               <strong>Hold on — "Fullstack" detected.</strong>
-              <span>Modern stacks span dozens of deep specialties. Rename this title to the primary craft and reserve <code>03 Core / Daily</code> for the 2–3 domains this person will truly own.</span>
+              <span>Modern stacks span dozens of deep specialties. Rename this title to the primary craft and reserve <code>Core / Daily</code> for the 2–3 domains this person will truly own.</span>
             </aside>
 
             <div class="field">
@@ -339,9 +315,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 01</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-1-1"><input type="radio" id="layer-depth-1-1" name="layer_depth_1" value="1"><span>01 Exposure</span></label>
-                    <label for="layer-depth-1-2"><input type="radio" id="layer-depth-1-2" name="layer_depth_1" value="2"><span>02 Working</span></label>
-                    <label for="layer-depth-1-3"><input type="radio" id="layer-depth-1-3" name="layer_depth_1" value="3" checked><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-1-1"><input type="radio" id="layer-depth-1-1" name="layer_depth_1" value="1"><span>Exposure</span></label>
+                    <label for="layer-depth-1-2"><input type="radio" id="layer-depth-1-2" name="layer_depth_1" value="2"><span>Working</span></label>
+                    <label for="layer-depth-1-3"><input type="radio" id="layer-depth-1-3" name="layer_depth_1" value="3" checked><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -376,9 +352,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 02</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-2-1"><input type="radio" id="layer-depth-2-1" name="layer_depth_2" value="1"><span>01 Exposure</span></label>
-                    <label for="layer-depth-2-2"><input type="radio" id="layer-depth-2-2" name="layer_depth_2" value="2"><span>02 Working</span></label>
-                    <label for="layer-depth-2-3"><input type="radio" id="layer-depth-2-3" name="layer_depth_2" value="3" checked><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-2-1"><input type="radio" id="layer-depth-2-1" name="layer_depth_2" value="1"><span>Exposure</span></label>
+                    <label for="layer-depth-2-2"><input type="radio" id="layer-depth-2-2" name="layer_depth_2" value="2"><span>Working</span></label>
+                    <label for="layer-depth-2-3"><input type="radio" id="layer-depth-2-3" name="layer_depth_2" value="3" checked><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -413,9 +389,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 03</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-3-1"><input type="radio" id="layer-depth-3-1" name="layer_depth_3" value="1"><span>01 Exposure</span></label>
-                    <label for="layer-depth-3-2"><input type="radio" id="layer-depth-3-2" name="layer_depth_3" value="2"><span>02 Working</span></label>
-                    <label for="layer-depth-3-3"><input type="radio" id="layer-depth-3-3" name="layer_depth_3" value="3" checked><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-3-1"><input type="radio" id="layer-depth-3-1" name="layer_depth_3" value="1"><span>Exposure</span></label>
+                    <label for="layer-depth-3-2"><input type="radio" id="layer-depth-3-2" name="layer_depth_3" value="2"><span>Working</span></label>
+                    <label for="layer-depth-3-3"><input type="radio" id="layer-depth-3-3" name="layer_depth_3" value="3" checked><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -450,9 +426,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 04</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-4-1"><input type="radio" id="layer-depth-4-1" name="layer_depth_4" value="1"><span>01 Exposure</span></label>
-                    <label for="layer-depth-4-2"><input type="radio" id="layer-depth-4-2" name="layer_depth_4" value="2" checked><span>02 Working</span></label>
-                    <label for="layer-depth-4-3"><input type="radio" id="layer-depth-4-3" name="layer_depth_4" value="3"><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-4-1"><input type="radio" id="layer-depth-4-1" name="layer_depth_4" value="1"><span>Exposure</span></label>
+                    <label for="layer-depth-4-2"><input type="radio" id="layer-depth-4-2" name="layer_depth_4" value="2" checked><span>Working</span></label>
+                    <label for="layer-depth-4-3"><input type="radio" id="layer-depth-4-3" name="layer_depth_4" value="3"><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -487,9 +463,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 05</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-5-1"><input type="radio" id="layer-depth-5-1" name="layer_depth_5" value="1"><span>01 Exposure</span></label>
-                    <label for="layer-depth-5-2"><input type="radio" id="layer-depth-5-2" name="layer_depth_5" value="2" checked><span>02 Working</span></label>
-                    <label for="layer-depth-5-3"><input type="radio" id="layer-depth-5-3" name="layer_depth_5" value="3"><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-5-1"><input type="radio" id="layer-depth-5-1" name="layer_depth_5" value="1"><span>Exposure</span></label>
+                    <label for="layer-depth-5-2"><input type="radio" id="layer-depth-5-2" name="layer_depth_5" value="2" checked><span>Working</span></label>
+                    <label for="layer-depth-5-3"><input type="radio" id="layer-depth-5-3" name="layer_depth_5" value="3"><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -524,9 +500,9 @@
                 <fieldset>
                   <legend>Expected Depth for Layer 06</legend>
                   <div class="radio-row">
-                    <label for="layer-depth-6-1"><input type="radio" id="layer-depth-6-1" name="layer_depth_6" value="1" checked><span>01 Exposure</span></label>
-                    <label for="layer-depth-6-2"><input type="radio" id="layer-depth-6-2" name="layer_depth_6" value="2"><span>02 Working</span></label>
-                    <label for="layer-depth-6-3"><input type="radio" id="layer-depth-6-3" name="layer_depth_6" value="3"><span>03 Core / Daily</span></label>
+                    <label for="layer-depth-6-1"><input type="radio" id="layer-depth-6-1" name="layer_depth_6" value="1" checked><span>Exposure</span></label>
+                    <label for="layer-depth-6-2"><input type="radio" id="layer-depth-6-2" name="layer_depth_6" value="2"><span>Working</span></label>
+                    <label for="layer-depth-6-3"><input type="radio" id="layer-depth-6-3" name="layer_depth_6" value="3"><span>Core / Daily</span></label>
                   </div>
                 </fieldset>
               </article>
@@ -540,7 +516,9 @@
                       hx-disable="this">
                 + Add Stack Layer
               </button>
-              <button type="submit">Update Preview</button>
+              <button type="button" id="update-graph-btn" data-variant="primary" hidden>
+                Update Graph
+              </button>
             </div>
           </fieldset>
         </form>
@@ -548,7 +526,7 @@
 
       <aside id="graph-preview" class="graph-panel" aria-labelledby="graph-heading">
         <header>
-          <h2 id="graph-heading">2. Live Export Preview</h2>
+          <h2 id="graph-heading">Live Export Preview</h2>
           <div class="preview-controls">
             <fieldset>
               <legend class="visually-hidden">Graph layout mode</legend>
@@ -594,25 +572,25 @@
               <article id="export-card" class="export-card" data-export-theme="light" drawable>
                 <header>
                   <div>
-                    <h3 id="card-title">Senior Frontend Systems Engineer</h3>
+                    <p class="card-eyebrow">STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC</p>
+                    <h3 id="card-title">SENIOR FRONTEND SYSTEMS ENGINEER</h3>
                     <p id="card-meta">Design Platform Team · Senior · Platform Team</p>
                   </div>
-                  <p id="card-counts">3 Core · 2 Working · 1 Exposure</p>
                 </header>
                 <div id="card-chart"></div>
                 <footer>
                   <ul role="list">
-                    <li><span data-swatch="core" aria-hidden="true"></span>Core / Daily</li>
+                    <li><span data-swatch="core" aria-hidden="true"></span>Core</li>
                     <li><span data-swatch="work" aria-hidden="true"></span>Working</li>
                     <li><span data-swatch="expo" aria-hidden="true"></span>Exposure</li>
                   </ul>
-                  <small>StackGraph</small>
+                  <small>STACKGRAPH · MAKE IT SPECIFIC</small>
                 </footer>
               </article>
             </canvas>
           </div>
           <figcaption id="graph-caption">
-            Live canvas preview for Senior Frontend Systems Engineer — Design Platform Team.
+            Radar preview (light card) for Senior Frontend Systems Engineer — Design Platform Team.
           </figcaption>
         </figure>
 
@@ -646,21 +624,6 @@
         </details>
       </aside>
     </div>
-
-    <section id="manifesto">
-      <fieldset>
-        <legend>Why StackGraph Exists</legend>
-        <h2 id="manifesto-heading">There is no such thing as a fullstack engineer.</h2>
-        <p>
-          Modern software engineering spans browser rendering engines, accessibility standards, distributed data consistency, cloud networking, supply-chain security, and observability.
-          Listing fifteen unrelated technologies in a bulleted job ad does not attract better candidates—it signals that the hiring organization does not know what the job actually entails.
-        </p>
-        <p>
-          <strong>StackGraph</strong> forces clarity before a vacancy goes live: pick the real domains, name the real tools, and be honest about what is <strong>03 Core / Daily</strong> versus <strong>01 Exposure</strong>.
-          Candidates get an instant blueprint of their future workday; teams get interviews with the right specialists.
-        </p>
-      </fieldset>
-    </section>
   </main>
 
   <footer>
@@ -713,24 +676,9 @@
     </section>
   </dialog>
 
-  <datalist id="tech-suggestions">
-    <option value="Semantic HTML5, Modern CSS, Web Components, WCAG 2.2 AA"></option>
-    <option value="TypeScript 5, ES2025, HTMX v4"></option>
-    <option value="React 19, TypeScript, CSS Modules, Testing Library"></option>
-    <option value="Go 1.24, gRPC, PostgreSQL 17, OpenTelemetry"></option>
-    <option value="Rust, Tokio, Axum, SQLx"></option>
-    <option value="Node.js 22, TypeScript, Fastify, PostgreSQL"></option>
-    <option value="Java 21, Spring Boot, Kafka, PostgreSQL"></option>
-    <option value="Python 3.13, FastAPI, Pydantic, AsyncIO"></option>
-    <option value="PostgreSQL 17, Migrations, Redis, Transactional Outbox"></option>
-    <option value="SQL, BigQuery, dbt, Dagster, Data Contracts"></option>
-    <option value="Kubernetes, Terraform/OpenTofu, AWS/GCP Networking, Linux"></option>
-    <option value="GitHub Actions, Argo CD, Docker, Artifact Signing"></option>
-    <option value="Prometheus, Grafana, OpenTelemetry, SLO Error Budgets"></option>
-    <option value="Playwright E2E, Core Web Vitals, Accessibility Audits"></option>
-    <option value="OAuth2/OIDC, Threat Modeling, SAST/DAST, OWASP ASVS"></option>
-    <option value="Swift/SwiftUI, CoreData, XCTest, Fastlane"></option>
-    <option value="Kotlin, Jetpack Compose, Room, Gradle CI"></option>
-  </datalist>
+  <!-- Populated dynamically from ./data/stack-options.json -->
+  <div id="tech-datalists" hidden>
+    <datalist id="tech-suggestions"></datalist>
+  </div>
 </body>
 </html>

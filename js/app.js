@@ -8,7 +8,10 @@ if (!("commandForElement" in HTMLButtonElement.prototype)) {
   import("https://esm.run/invokers-polyfill");
 }
 
-const supportsHtmlInCanvas = "content" in HTMLCanvasElement.prototype;
+const supportsHtmlInCanvas =
+  "content" in HTMLCanvasElement.prototype &&
+  typeof CanvasRenderingContext2D !== "undefined" &&
+  typeof CanvasRenderingContext2D.prototype.drawElementImage === "function";
 
 const DOMAIN_META = {
   languages: { label: "Languages & Runtime", short: "Languages" },
@@ -42,9 +45,9 @@ const TOPOLOGY_LABELS = {
 };
 
 const DEPTH_LABELS = {
-  1: { label: "Exposure", full: "01 Exposure", desc: "Nice to have / reading literacy" },
-  2: { label: "Working", full: "02 Working", desc: "Autonomous day-to-week usage" },
-  3: { label: "Core / Daily", full: "03 Core / Daily", desc: "Primary craft & architecture ownership" },
+  1: { label: "Exposure", full: "Exposure", desc: "Nice to have / reading literacy" },
+  2: { label: "Working", full: "Working", desc: "Autonomous day-to-week usage" },
+  3: { label: "Core / Daily", full: "Core / Daily", desc: "Primary craft & architecture ownership" },
 };
 
 const DISCIPLINE_SCOPE = {
@@ -100,43 +103,53 @@ const TOPOLOGY_SCOPE = {
   regulated: "in a regulated environment with strict compliance and reliability bars",
 };
 
-// Neutral, unopinionated palettes for candidate-facing vacancy exports
+// Original full brutalist StackGraph Blueprint palettes
 const EXPORT_PALETTES = {
   light: {
-    bg: "#ffffff",
-    surface: "#f8fafc",
-    border: "#e2e8f0",
-    ringOuter: "#94a3b8",
-    ringInner: "#cbd5e1",
-    text: "#0f172a",
-    muted: "#475569",
-    core: "#1d4ed8",
-    coreSoft: "#eff6ff",
+    bg: "#f3efe6",
+    surface: "#ffffff",
+    surfaceMuted: "#e6e0d2",
+    border: "#111111",
+    grid: "#c7bfb0",
+    ringOuter: "#111111",
+    ringInner: "#c7bfb0",
+    text: "#111111",
+    muted: "#44423c",
+    core: "#c82800",
     coreInk: "#ffffff",
-    work: "#0f766e",
-    workSoft: "#f0fdfa",
-    expo: "#64748b",
-    expoSoft: "#f1f5f9",
+    work: "#0044cc",
+    workInk: "#ffffff",
+    expo: "#44423c",
+    warn: "#ffcf00",
+    warnInk: "#111111",
+    ok: "#0d6e3a",
+    okInk: "#ffffff",
   },
   dark: {
-    bg: "#0f172a",
-    surface: "#1e293b",
-    border: "#334155",
-    ringOuter: "#64748b",
-    ringInner: "#334155",
-    text: "#f8fafc",
-    muted: "#94a3b8",
-    core: "#60a5fa",
-    coreSoft: "#172554",
-    coreInk: "#0f172a",
-    work: "#2dd4bf",
-    workSoft: "#134e4a",
-    expo: "#94a3b8",
-    expoSoft: "#1e293b",
+    bg: "#0e1013",
+    surface: "#171a20",
+    surfaceMuted: "#232730",
+    border: "#f2efe9",
+    grid: "#353c4a",
+    ringOuter: "#f2efe9",
+    ringInner: "#353c4a",
+    text: "#f2efe9",
+    muted: "#b8b4aa",
+    core: "#ff6a3d",
+    coreInk: "#0e1013",
+    work: "#4cc9ff",
+    workInk: "#0e1013",
+    expo: "#b8b4aa",
+    warn: "#ffd833",
+    warnInk: "#0e1013",
+    ok: "#3be88a",
+    okInk: "#0e1013",
   },
 };
 
 const VAGUE_TITLE_RE = /\b(full[\s-]?stack|rockstar|ninja|wizard|guru|10x|unicorn)\b/i;
+const SANS_FONT = 'ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';
+const MONO_FONT = 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace';
 
 // DOM references
 const form = document.getElementById("stack-form");
@@ -146,7 +159,6 @@ const graphCtx = graphCanvas?.getContext("2d");
 const exportCard = document.getElementById("export-card");
 const cardTitleEl = document.getElementById("card-title");
 const cardMetaEl = document.getElementById("card-meta");
-const cardCountsEl = document.getElementById("card-counts");
 const cardChartEl = document.getElementById("card-chart");
 const graphCaption = document.getElementById("graph-caption");
 const stackTableEl = document.getElementById("stack-table");
@@ -154,16 +166,20 @@ const mermaidPreviewEl = document.getElementById("mermaid-preview");
 const announcer = document.getElementById("live-announcer");
 const fullstackNudge = document.getElementById("fullstack-nudge");
 const roleScopeNote = document.getElementById("role-scope-note");
+const updateGraphBtn = document.getElementById("update-graph-btn");
+const graphPreviewSection = document.getElementById("graph-preview");
 const specificityVerdictEl = document.getElementById("specificity-verdict");
 const specificityMeterEl = document.getElementById("specificity-meter");
 const specificitySummaryEl = document.getElementById("specificity-summary");
 const exportDialog = document.getElementById("export-dialog");
+const techDatalistsEl = document.getElementById("tech-datalists");
 const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
 const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 let lastRenderedSvg = "";
 let lastRenderedMermaid = "";
-let fallbackRenderToken = 0;
+let stackOptionsCatalog = null;
+let activeDatalistRole = "";
 
 // ==========================================================================
 // Website Theme Management (dark-mode-toggle two-state pattern)
@@ -244,67 +260,476 @@ if (exportDialog && !("closedBy" in HTMLDialogElement.prototype)) {
 }
 
 // ==========================================================================
-// HTML-in-Canvas Setup (content="drawable" + ResizeObserver + Fallback)
+// HTML-in-Canvas Setup (content="drawable") & Regular 2D Canvas Fallback
 // ==========================================================================
 
-function paintFallbackCanvas() {
-  if (!graphCanvas || !graphCtx || !lastRenderedSvg) return;
-  const w = graphCanvas.width;
-  const h = graphCanvas.height;
-  if (w === 0 || h === 0) return;
+function createHatchPattern(ctx, color) {
+  const tile = document.createElement("canvas");
+  tile.width = 10;
+  tile.height = 10;
+  const tctx = tile.getContext("2d");
+  if (!tctx) return null;
+  tctx.strokeStyle = color;
+  tctx.globalAlpha = 0.45;
+  tctx.lineWidth = 2;
+  tctx.beginPath();
+  tctx.moveTo(-2, 8);
+  tctx.lineTo(8, -2);
+  tctx.moveTo(2, 12);
+  tctx.lineTo(12, 2);
+  tctx.stroke();
+  return ctx.createPattern(tile, "repeat");
+}
 
-  const token = ++fallbackRenderToken;
-  const blob = new Blob([lastRenderedSvg], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const img = new Image();
-  img.onload = () => {
-    URL.revokeObjectURL(url);
-    if (token !== fallbackRenderToken) return;
-    graphCtx.reset();
-    graphCtx.drawImage(img, 0, 0, graphCanvas.width, graphCanvas.height);
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-  };
-  img.src = url;
+function drawFallbackCanvas2D(state, palette) {
+  if (!graphCanvas || !graphCtx) return;
+
+  const width = 920;
+  const headerH = 104;
+  const footerH = 44;
+  const isMatrix = state.layout === "matrix";
+  const rowHeight = 76;
+  const chartH = isMatrix ? Math.max(360, 28 + state.layers.length * rowHeight) : 592;
+  const totalH = headerH + chartH + footerH;
+
+  // Use a fixed high-DPI backing buffer; CSS width:100% + height:auto scales cleanly on Android/mobile
+  const scale = Math.max(2, Math.min(window.devicePixelRatio || 2, 3));
+  const pixelW = Math.round(width * scale);
+  const pixelH = Math.round(totalH * scale);
+  if (graphCanvas.width !== pixelW || graphCanvas.height !== pixelH) {
+    graphCanvas.width = pixelW;
+    graphCanvas.height = pixelH;
+  }
+
+  const ctx = graphCtx;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, width, totalH);
+
+  // Outer drafting-paper / carbon canvas background
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, width, totalH);
+
+  // 24px technical drafting grid across chart body
+  ctx.save();
+  ctx.strokeStyle = palette.grid;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = 0; gx <= width; gx += 24) {
+    ctx.moveTo(gx, headerH);
+    ctx.lineTo(gx, totalH - footerH);
+  }
+  for (let gy = headerH; gy <= totalH - footerH; gy += 24) {
+    ctx.moveTo(0, gy);
+    ctx.lineTo(width, gy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Architectural Title Block
+  ctx.fillStyle = palette.surface;
+  ctx.fillRect(0, 0, width, headerH);
+
+  const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
+  const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
+  const safeTitle = state.title.length > 56 ? `${state.title.slice(0, 55)}…` : state.title;
+  const metaLine = `${state.org} · ${seniorLabel} · ${topoLabel}`;
+  const safeMeta = metaLine.length > 86 ? `${metaLine.slice(0, 85)}…` : metaLine;
+
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  ctx.fillStyle = palette.core;
+  ctx.font = `800 11px ${MONO_FONT}`;
+  ctx.fillText("STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC", 28, 30);
+
+  ctx.fillStyle = palette.text;
+  ctx.font = `900 25px ${SANS_FONT}`;
+  ctx.fillText(safeTitle.toUpperCase(), 28, 62);
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = `600 12.5px ${MONO_FONT}`;
+  ctx.fillText(safeMeta, 28, 86);
+
+  // Header divider (3px)
+  ctx.beginPath();
+  ctx.moveTo(0, headerH);
+  ctx.lineTo(width, headerH);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Chart area
+  ctx.save();
+
+  if (isMatrix) {
+    const topOffset = headerH + 24;
+    state.layers.forEach((layer, idx) => {
+      const y = topOffset + idx * rowHeight;
+      const boxH = rowHeight - 12;
+      const techLines = wrapText(layer.tech, 46, 2);
+      const depthMeta = DEPTH_LABELS[layer.depth];
+      const segColor =
+        layer.depth === 3 ? palette.core : layer.depth === 2 ? palette.work : palette.muted;
+
+      ctx.fillStyle = palette.surface;
+      ctx.fillRect(28, y, width - 56, boxH);
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(28, y, width - 56, boxH);
+
+      ctx.fillStyle = segColor;
+      ctx.fillRect(28, y, 8, boxH);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.muted;
+      ctx.font = `800 11px ${MONO_FONT}`;
+      ctx.fillText(`LAYER ${String(layer.index).padStart(2, "0")}`, 48, y + 26);
+
+      ctx.fillStyle = palette.text;
+      ctx.font = `900 14.5px ${SANS_FONT}`;
+      ctx.fillText(layer.domainLabel, 48, y + 47);
+
+      ctx.beginPath();
+      ctx.moveTo(266, y);
+      ctx.lineTo(266, y + boxH);
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = palette.text;
+      ctx.font = `600 13.5px ${SANS_FONT}`;
+      const baseTechY = y + (techLines.length > 1 ? 27 : 37);
+      techLines.forEach((line, li) => {
+        ctx.fillText(line, 284, baseTechY + li * 17);
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(652, y);
+      ctx.lineTo(652, y + boxH);
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      for (let lvl = 1; lvl <= 3; lvl++) {
+        const sx = 668 + (lvl - 1) * 66;
+        ctx.fillStyle = layer.depth >= lvl ? segColor : palette.surface;
+        ctx.fillRect(sx, y + 18, 58, 28);
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, y + 18, 58, 28);
+      }
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = palette.text;
+      ctx.font = `900 10.5px ${MONO_FONT}`;
+      ctx.fillText(depthMeta.full.toUpperCase(), 860, y + 57);
+    });
+  } else {
+    const cx = 460;
+    const cy = 420;
+    const maxR = 168;
+    const rings = [
+      { level: 1, r: maxR * 0.36, tag: "EXPO" },
+      { level: 2, r: maxR * 0.68, tag: "WORK" },
+      { level: 3, r: maxR * 1.0, tag: "CORE" },
+    ];
+    const layers = state.layers;
+    const count = Math.max(layers.length, 3);
+    const startAngle = -Math.PI / 2;
+
+    const pointAt = (i, r) => {
+      const angle = startAngle + (i * 2 * Math.PI) / count;
+      return { angle, x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r };
+    };
+
+    // Drafting crosshair
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = palette.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - maxR - 14, cy);
+    ctx.lineTo(cx + maxR + 14, cy);
+    ctx.moveTo(cx, cy - maxR - 14);
+    ctx.lineTo(cx, cy + maxR + 14);
+    ctx.stroke();
+    ctx.restore();
+
+    // Concentric polygon grid rings
+    rings.forEach((ring) => {
+      ctx.save();
+      if (ring.level < 3) ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = ring.level === 3 ? palette.border : palette.grid;
+      ctx.lineWidth = ring.level === 3 ? 2.5 : 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const p = pointAt(i, ring.r);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    const dataPoints = layers.map((layer, i) => ({
+      layer,
+      ...pointAt(i, rings[layer.depth - 1].r),
+      outer: pointAt(i, maxR),
+    }));
+
+    // Spokes
+    ctx.strokeStyle = palette.grid;
+    ctx.lineWidth = 1.5;
+    dataPoints.forEach((pt) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pt.outer.x, pt.outer.y);
+      ctx.stroke();
+    });
+
+    // Data polygon fill + hatch + bold stroke
+    ctx.beginPath();
+    dataPoints.forEach((pt, i) => {
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.closePath();
+
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = palette.core;
+    ctx.fill();
+    ctx.restore();
+
+    const hatch = createHatchPattern(ctx, palette.core);
+    if (hatch) {
+      ctx.fillStyle = hatch;
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = palette.core;
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = "miter";
+    ctx.stroke();
+
+    // Ring depth tags
+    rings.forEach((ring) => {
+      const rx = cx + 6;
+      const ry = cy - ring.r - 9;
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(rx, ry, 40, 16);
+      ctx.strokeStyle = palette.grid;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rx, ry, 40, 16);
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.muted;
+      ctx.font = `800 9.5px ${MONO_FONT}`;
+      ctx.fillText(ring.tag, cx + 11, cy - ring.r + 3);
+    });
+
+    // Distinct shape vertex markers
+    dataPoints.forEach((pt) => {
+      if (pt.layer.depth === 3) {
+        ctx.fillStyle = palette.core;
+        ctx.fillRect(pt.x - 6.5, pt.y - 6.5, 13, 13);
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(pt.x - 6.5, pt.y - 6.5, 13, 13);
+      } else if (pt.layer.depth === 2) {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = palette.surface;
+        ctx.fill();
+        ctx.strokeStyle = palette.work;
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y - 7);
+        ctx.lineTo(pt.x + 7, pt.y);
+        ctx.lineTo(pt.x, pt.y + 7);
+        ctx.lineTo(pt.x - 7, pt.y);
+        ctx.closePath();
+        ctx.fillStyle = palette.surfaceMuted;
+        ctx.fill();
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    });
+
+    // Center dot
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = palette.border;
+    ctx.fill();
+
+    // Perimeter callout labels
+    dataPoints.forEach((pt) => {
+      const cos = Math.cos(pt.angle);
+      const sin = Math.sin(pt.angle);
+      const labelDist = Math.abs(sin) > 0.85 ? maxR + 30 : maxR + 32;
+      let lx = cx + cos * labelDist;
+      let ly = cy + sin * labelDist;
+
+      let align = "center";
+      let offsetX = 0;
+      if (cos > 0.22) {
+        align = "left";
+        offsetX = 6;
+      } else if (cos < -0.22) {
+        align = "right";
+        offsetX = -6;
+      }
+
+      const techLines = wrapText(pt.layer.tech, align === "center" ? 34 : 26, 2);
+      if (align === "center" && sin < -0.5) {
+        ly = Math.max(132, cy - maxR - 28 - techLines.length * 14);
+      } else if (align === "center" && sin > 0.5) {
+        ly = Math.min(646, cy + maxR + 34);
+      }
+      lx = Math.max(24, Math.min(width - 24, lx + offsetX));
+
+      ctx.beginPath();
+      ctx.moveTo(pt.outer.x, pt.outer.y);
+      ctx.lineTo(cx + cos * (maxR + 16), cy + sin * (maxR + 16));
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const domainText = pt.layer.domainShort.toUpperCase();
+      const depthTag = `[${pt.layer.depth === 3 ? "CORE" : pt.layer.depth === 2 ? "WORK" : "EXPO"}]`;
+      const tagColor =
+        pt.layer.depth === 3 ? palette.core : pt.layer.depth === 2 ? palette.work : palette.muted;
+
+      ctx.font = `900 12px ${MONO_FONT}`;
+      const domainW = ctx.measureText(`${domainText} `).width;
+      const tagW = ctx.measureText(depthTag).width;
+      const totalLabelW = domainW + tagW;
+
+      let startX = lx;
+      if (align === "center") startX = lx - totalLabelW / 2;
+      else if (align === "right") startX = lx - totalLabelW;
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.text;
+      ctx.fillText(`${domainText} `, startX, ly);
+      ctx.fillStyle = tagColor;
+      ctx.fillText(depthTag, startX + domainW, ly);
+
+      ctx.textAlign = align;
+      ctx.fillStyle = palette.muted;
+      ctx.font = `600 11.5px ${SANS_FONT}`;
+      techLines.forEach((line, idx) => {
+        ctx.fillText(line, lx, ly + 16 + idx * 14);
+      });
+    });
+  }
+
+  ctx.restore();
+
+  // Footer Stamp
+  const fy = totalH - footerH;
+  ctx.fillStyle = palette.surface;
+  ctx.fillRect(0, fy, width, footerH);
+  ctx.beginPath();
+  ctx.moveTo(0, fy);
+  ctx.lineTo(width, fy);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = palette.core;
+  ctx.fillRect(28, fy + 16, 11, 11);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, fy + 16, 11, 11);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = palette.text;
+  ctx.font = `800 11px ${MONO_FONT}`;
+  ctx.fillText("CORE", 46, fy + 26);
+
+  ctx.beginPath();
+  ctx.arc(106, fy + 21.5, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = palette.surface;
+  ctx.fill();
+  ctx.strokeStyle = palette.work;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = palette.text;
+  ctx.fillText("WORKING", 119, fy + 26);
+
+  ctx.beginPath();
+  ctx.moveTo(202, fy + 15);
+  ctx.lineTo(208.5, fy + 21.5);
+  ctx.lineTo(202, fy + 28);
+  ctx.lineTo(195.5, fy + 21.5);
+  ctx.closePath();
+  ctx.fillStyle = palette.surfaceMuted;
+  ctx.fill();
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = palette.text;
+  ctx.fillText("EXPOSURE", 216, fy + 26);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = palette.muted;
+  ctx.font = `700 10.5px ${MONO_FONT}`;
+  ctx.fillText("STACKGRAPH · MAKE IT SPECIFIC", width - 28, fy + 26);
+
+  // Outer 3px brutalist frame
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, width - 3, totalH - 3);
 }
 
 if (graphCanvas && graphCtx) {
   if (supportsHtmlInCanvas && exportCard) {
     graphCanvas.onpaint = () => {
-      graphCtx.reset();
+      if (typeof graphCtx.reset === "function") {
+        graphCtx.reset();
+      } else {
+        graphCtx.setTransform(1, 0, 0, 1, 0, 0);
+        graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+      }
       graphCtx.drawElementImage(exportCard, 0, 0);
     };
-  }
 
-  // Scale canvas grid to match device pixels (initialized once outside onpaint)
-  const canvasResizeObserver = new ResizeObserver(([entry]) => {
-    const dpc = entry.devicePixelContentBoxSize;
-    const nextWidth = dpc
-      ? dpc[0].inlineSize
-      : Math.round(entry.contentRect.width * window.devicePixelRatio);
-    const nextHeight = dpc
-      ? dpc[0].blockSize
-      : Math.round(entry.contentRect.height * window.devicePixelRatio);
+    // Scale HTML-in-Canvas grid to match device pixels (initialized once outside onpaint)
+    const canvasResizeObserver = new ResizeObserver(([entry]) => {
+      const dpc = entry.devicePixelContentBoxSize;
+      const nextWidth = dpc
+        ? dpc[0].inlineSize
+        : Math.round(entry.contentRect.width * window.devicePixelRatio);
+      const nextHeight = dpc
+        ? dpc[0].blockSize
+        : Math.round(entry.contentRect.height * window.devicePixelRatio);
 
-    if (nextWidth > 0 && nextHeight > 0) {
-      graphCanvas.width = nextWidth;
-      graphCanvas.height = nextHeight;
-      if (supportsHtmlInCanvas) {
+      if (nextWidth > 0 && nextHeight > 0) {
+        graphCanvas.width = nextWidth;
+        graphCanvas.height = nextHeight;
         graphCanvas.requestPaint();
-      } else {
-        paintFallbackCanvas();
       }
-    }
-  });
+    });
 
-  const supportsDevicePixelContentBox =
-    typeof ResizeObserverEntry !== "undefined" &&
-    "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
-  const observerOptions = supportsDevicePixelContentBox
-    ? { box: "device-pixel-content-box" }
-    : {};
-  canvasResizeObserver.observe(graphCanvas, observerOptions);
+    const supportsDevicePixelContentBox =
+      typeof ResizeObserverEntry !== "undefined" &&
+      "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
+    const observerOptions = supportsDevicePixelContentBox
+      ? { box: "device-pixel-content-box" }
+      : {};
+    canvasResizeObserver.observe(graphCanvas, observerOptions);
+  } else {
+    // Fallback for browsers without HTML-in-Canvas (e.g. Android mobile, iOS Safari, Firefox):
+    // use a standard 2D <canvas> and reveal the explicit Update Graph button.
+    graphCanvas.removeAttribute("content");
+    if (updateGraphBtn) {
+      updateGraphBtn.hidden = false;
+    }
+  }
 }
 
 // ==========================================================================
@@ -367,10 +792,67 @@ function slugify(text) {
 }
 
 // ==========================================================================
+// Role & Domain Stack Suggestions (loaded from ./data/stack-options.json)
+// ==========================================================================
+
+function getOptionsForRoleDomain(discipline, domain) {
+  if (!stackOptionsCatalog) return [];
+  const roleSpecific = stackOptionsCatalog.roles?.[discipline]?.[domain] || [];
+  const domainGeneral = stackOptionsCatalog.domains?.[domain] || [];
+  return [...new Set([...roleSpecific, ...domainGeneral])];
+}
+
+function syncTechDatalists(discipline) {
+  if (!techDatalistsEl || !stackOptionsCatalog) return;
+  if (activeDatalistRole === discipline) return;
+  activeDatalistRole = discipline;
+
+  const fragment = document.createDocumentFragment();
+  const allOptions = new Set();
+
+  Object.keys(DOMAIN_META).forEach((domain) => {
+    const dl = document.createElement("datalist");
+    dl.id = `tech-suggestions-${domain}`;
+    const options = getOptionsForRoleDomain(discipline, domain);
+    options.forEach((value) => {
+      const opt = document.createElement("option");
+      opt.value = value;
+      dl.append(opt);
+      allOptions.add(value);
+    });
+    fragment.append(dl);
+  });
+
+  const fallbackDl = document.createElement("datalist");
+  fallbackDl.id = "tech-suggestions";
+  allOptions.forEach((value) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    fallbackDl.append(opt);
+  });
+  fragment.append(fallbackDl);
+
+  techDatalistsEl.replaceChildren(fragment);
+}
+
+async function loadStackOptions() {
+  try {
+    const res = await fetch("./data/stack-options.json");
+    if (!res.ok) return;
+    stackOptionsCatalog = await res.json();
+    activeDatalistRole = "";
+    renderAll();
+  } catch {
+    // Graceful no-op if static catalog cannot be fetched
+  }
+}
+
+// ==========================================================================
 // Layer Card Normalization & State Extraction
 // ==========================================================================
 
-function normalizeLayerCards() {
+function normalizeLayerCards(discipline) {
+  const activeRole = discipline || document.getElementById("role-discipline")?.value || "frontend-systems";
   const cards = [...layersContainer.querySelectorAll("[data-layer-card]")];
   cards.forEach((card, index) => {
     const num = index + 1;
@@ -400,6 +882,15 @@ function normalizeLayerCards() {
       const id = `layer-tech-${num}`;
       techInput.id = id;
       if (techLabel) techLabel.setAttribute("for", id);
+
+      const domain = domainSelect?.value || "languages";
+      if (stackOptionsCatalog) {
+        techInput.setAttribute("list", `tech-suggestions-${domain}`);
+        const topOption = getOptionsForRoleDomain(activeRole, domain)[0];
+        if (topOption) {
+          techInput.placeholder = `e.g. ${topOption}`;
+        }
+      }
     }
 
     const legend = card.querySelector("fieldset > legend");
@@ -491,7 +982,7 @@ function evaluateSpecificity(state) {
   } else if (coreCount === 0) {
     verdict = "broad";
     verdictText = "Missing Core Focus";
-    summary = `No domain is marked 03 Core / Daily. Pick 1–3 primary areas so candidates know where they will spend 70%+ of their week.`;
+    summary = `No domain is marked Core / Daily. Pick 1–3 primary areas so candidates know where they will spend 70%+ of their week.`;
   } else if (coreCount === 4) {
     verdict = "broad";
     verdictText = "Broad Scope";
@@ -502,24 +993,23 @@ function evaluateSpecificity(state) {
 }
 
 // ==========================================================================
-// Neutral, Unopinionated Vacancy Chart Renderers (Radar & Matrix)
+// Original Full Brutalist StackGraph Blueprint SVG Renderers (Radar & Matrix)
 // ==========================================================================
 
-const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-
-function buildRadarPlotInner(state, palette, width, height) {
+function buildRadarPlotInner(state, palette, width, height, patternPrefix = "sg") {
   const cx = width / 2;
-  const cy = height / 2 + 8;
-  const maxR = Math.min(width, height) * 0.31;
+  const cy = height / 2 + 16;
+  const maxR = Math.min(width, height) * 0.29;
   const rings = [
-    { level: 1, r: maxR * 0.36, tag: "Exposure" },
-    { level: 2, r: maxR * 0.68, tag: "Working" },
-    { level: 3, r: maxR * 1.0, tag: "Core" },
+    { level: 1, r: maxR * 0.36, tag: "EXPO" },
+    { level: 2, r: maxR * 0.68, tag: "WORK" },
+    { level: 3, r: maxR * 1.0, tag: "CORE" },
   ];
 
   const layers = state.layers;
   const count = Math.max(layers.length, 3);
   const startAngle = -Math.PI / 2;
+  const hatchId = `${patternPrefix}-hatch`;
 
   const pointAt = (i, r) => {
     const angle = startAngle + (i * 2 * Math.PI) / count;
@@ -536,9 +1026,9 @@ function buildRadarPlotInner(state, palette, width, height) {
         const p = pointAt(i, ring.r);
         return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
       }).join(" ");
-      const strokeW = ring.level === 3 ? 1.5 : 1;
-      const dash = ring.level === 3 ? "" : ' stroke-dasharray="4 4"';
-      return `<polygon points="${pts}" fill="none" stroke="${ring.level === 3 ? palette.ringOuter : palette.ringInner}" stroke-width="${strokeW}"${dash}/>`;
+      const strokeW = ring.level === 3 ? 2.5 : 1.5;
+      const dash = ring.level === 3 ? "" : ' stroke-dasharray="5 4"';
+      return `<polygon points="${pts}" fill="none" stroke="${ring.level === 3 ? palette.border : palette.grid}" stroke-width="${strokeW}"${dash}/>`;
     })
     .join("\n");
 
@@ -550,7 +1040,7 @@ function buildRadarPlotInner(state, palette, width, height) {
   const spokeMarkup = dataPoints
     .map(
       (pt) =>
-        `<line x1="${cx}" y1="${cy}" x2="${pt.outer.x.toFixed(1)}" y2="${pt.outer.y.toFixed(1)}" stroke="${palette.ringInner}" stroke-width="1"/>`
+        `<line x1="${cx}" y1="${cy}" x2="${pt.outer.x.toFixed(1)}" y2="${pt.outer.y.toFixed(1)}" stroke="${palette.grid}" stroke-width="1.5"/>`
     )
     .join("\n");
 
@@ -561,12 +1051,12 @@ function buildRadarPlotInner(state, palette, width, height) {
       const x = pt.x.toFixed(1);
       const y = pt.y.toFixed(1);
       if (pt.layer.depth === 3) {
-        return `<rect x="${(pt.x - 5.5).toFixed(1)}" y="${(pt.y - 5.5).toFixed(1)}" width="11" height="11" rx="2" fill="${palette.core}" stroke="${palette.bg}" stroke-width="2"/>`;
+        return `<rect x="${(pt.x - 6.5).toFixed(1)}" y="${(pt.y - 6.5).toFixed(1)}" width="13" height="13" fill="${palette.core}" stroke="${palette.border}" stroke-width="2.5"/>`;
       }
       if (pt.layer.depth === 2) {
-        return `<circle cx="${x}" cy="${y}" r="5.5" fill="${palette.bg}" stroke="${palette.work}" stroke-width="2.8"/>`;
+        return `<circle cx="${x}" cy="${y}" r="6.5" fill="${palette.surface}" stroke="${palette.work}" stroke-width="3.2"/>`;
       }
-      return `<polygon points="${x},${(pt.y - 6).toFixed(1)} ${(pt.x + 6).toFixed(1)},${y} ${x},${(pt.y + 6).toFixed(1)} ${(pt.x - 6).toFixed(1)},${y}" fill="${palette.expo}" stroke="${palette.bg}" stroke-width="1.5"/>`;
+      return `<polygon points="${x},${(pt.y - 7).toFixed(1)} ${(pt.x + 7).toFixed(1)},${y} ${x},${(pt.y + 7).toFixed(1)} ${(pt.x - 7).toFixed(1)},${y}" fill="${palette.surfaceMuted}" stroke="${palette.border}" stroke-width="2.2"/>`;
     })
     .join("\n");
 
@@ -574,7 +1064,7 @@ function buildRadarPlotInner(state, palette, width, height) {
     .map((pt) => {
       const cos = Math.cos(pt.angle);
       const sin = Math.sin(pt.angle);
-      const labelDist = maxR + 28;
+      const labelDist = Math.abs(sin) > 0.85 ? maxR + 30 : maxR + 32;
       let lx = cx + cos * labelDist;
       let ly = cy + sin * labelDist;
 
@@ -588,31 +1078,32 @@ function buildRadarPlotInner(state, palette, width, height) {
         offsetX = -6;
       }
 
-      const techLines = wrapText(pt.layer.tech, anchor === "middle" ? 36 : 27, 2);
+      const techLines = wrapText(pt.layer.tech, anchor === "middle" ? 34 : 26, 2);
       if (anchor === "middle" && sin < -0.5) {
-        ly = Math.max(24, cy - maxR - 24 - techLines.length * 15);
+        ly = Math.max(26, cy - maxR - 28 - techLines.length * 14);
       } else if (anchor === "middle" && sin > 0.5) {
-        ly = Math.min(height - 34, cy + maxR + 30);
+        ly = Math.min(height - 34, cy + maxR + 34);
       }
 
-      lx = Math.max(18, Math.min(width - 18, lx + offsetX));
-      const depthMeta = DEPTH_LABELS[pt.layer.depth];
+      lx = Math.max(24, Math.min(width - 24, lx + offsetX));
+      const depthShort = pt.layer.depth === 3 ? "CORE" : pt.layer.depth === 2 ? "WORK" : "EXPO";
       const tagColor =
-        pt.layer.depth === 3 ? palette.core : pt.layer.depth === 2 ? palette.work : palette.expo;
+        pt.layer.depth === 3 ? palette.core : pt.layer.depth === 2 ? palette.work : palette.muted;
 
       const techTspans = techLines
         .map(
           (line, idx) =>
-            `<tspan x="${lx.toFixed(1)}" dy="${idx === 0 ? 17 : 15}">${escapeXml(line)}</tspan>`
+            `<tspan x="${lx.toFixed(1)}" dy="${idx === 0 ? 16 : 14}">${escapeXml(line)}</tspan>`
         )
         .join("");
 
       return `
         <g>
-          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${SANS_FONT}' font-size="13" font-weight="700" fill="${palette.text}">
-            ${escapeXml(pt.layer.domainShort)} <tspan font-weight="600" fill="${tagColor}">· ${escapeXml(depthMeta.label)}</tspan>
+          <line x1="${pt.outer.x.toFixed(1)}" y1="${pt.outer.y.toFixed(1)}" x2="${(cx + cos * (maxR + 16)).toFixed(1)}" y2="${(cy + sin * (maxR + 16)).toFixed(1)}" stroke="${palette.border}" stroke-width="2"/>
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${MONO_FONT}' font-size="12" font-weight="900" fill="${palette.text}">
+            ${escapeXml(pt.layer.domainShort.toUpperCase())} <tspan fill="${tagColor}">[${depthShort}]</tspan>
           </text>
-          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${SANS_FONT}' font-size="11.5" font-weight="400" fill="${palette.muted}">
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-family='${SANS_FONT}' font-size="11.5" font-weight="600" fill="${palette.muted}">
             ${techTspans}
           </text>
         </g>
@@ -623,67 +1114,71 @@ function buildRadarPlotInner(state, palette, width, height) {
   const ringTags = rings
     .map(
       (ring) =>
-        `<rect x="${cx + 6}" y="${(cy - ring.r - 8).toFixed(1)}" width="54" height="15" rx="3" fill="${palette.bg}" fill-opacity="0.9"/>
-         <text x="${cx + 10}" y="${(cy - ring.r + 3).toFixed(1)}" font-family='${SANS_FONT}' font-size="10" font-weight="600" fill="${palette.muted}">${ring.tag}</text>`
+        `<rect x="${cx + 6}" y="${(cy - ring.r - 9).toFixed(1)}" width="40" height="16" fill="${palette.bg}" stroke="${palette.grid}" stroke-width="1"/>
+         <text x="${cx + 11}" y="${(cy - ring.r + 3).toFixed(1)}" font-family='${MONO_FONT}' font-size="9.5" font-weight="800" fill="${palette.muted}">${ring.tag}</text>`
     )
     .join("\n");
 
   return `
+    <defs>
+      <pattern id="${hatchId}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="10" stroke="${palette.core}" stroke-width="2" stroke-opacity="0.45"/>
+      </pattern>
+    </defs>
+    <line x1="${cx - maxR - 14}" y1="${cy}" x2="${cx + maxR + 14}" y2="${cy}" stroke="${palette.grid}" stroke-width="1" stroke-dasharray="3 4"/>
+    <line x1="${cx}" y1="${cy - maxR - 14}" x2="${cx}" y2="${cy + maxR + 14}" stroke="${palette.grid}" stroke-width="1" stroke-dasharray="3 4"/>
     ${ringMarkup}
     ${spokeMarkup}
-    <polygon points="${dataPolyPts}" fill="${palette.core}" fill-opacity="0.12" stroke="${palette.core}" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="${dataPolyPts}" fill="${palette.core}" fill-opacity="0.16" stroke="none"/>
+    <polygon points="${dataPolyPts}" fill="url(#${hatchId})" stroke="${palette.core}" stroke-width="3.5" stroke-linejoin="miter"/>
     ${ringTags}
     ${markerMarkup}
-    <circle cx="${cx}" cy="${cy}" r="2.5" fill="${palette.ringOuter}"/>
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="${palette.border}"/>
     ${calloutMarkup}
   `;
 }
 
 function buildMatrixPlotInner(state, palette, width) {
-  const rowHeight = 68;
-  const padX = 16;
-  const padY = 10;
-  const height = Math.max(240, padY * 2 + state.layers.length * rowHeight);
+  const rowHeight = 76;
+  const padX = 28;
+  const padY = 24;
+  const height = Math.max(360, padY + state.layers.length * rowHeight + 16);
 
   const rowsMarkup = state.layers
     .map((layer, idx) => {
       const y = padY + idx * rowHeight;
-      const techLines = wrapText(layer.tech, 48, 2);
+      const techLines = wrapText(layer.tech, 46, 2);
       const depthMeta = DEPTH_LABELS[layer.depth];
-      const accent =
-        layer.depth === 3 ? palette.core : layer.depth === 2 ? palette.work : palette.expo;
-      const pillBg =
-        layer.depth === 3
-          ? palette.coreSoft
-          : layer.depth === 2
-            ? palette.workSoft
-            : palette.expoSoft;
+      const segColor =
+        layer.depth === 3 ? palette.core : layer.depth === 2 ? palette.work : palette.muted;
 
       const segments = [1, 2, 3]
         .map((lvl) => {
-          const sx = width - padX - 188 + (lvl - 1) * 56;
+          const sx = 668 + (lvl - 1) * 66;
           const active = layer.depth >= lvl;
-          return `<rect x="${sx}" y="${y + 15}" width="48" height="10" rx="5" fill="${active ? accent : palette.border}"/>`;
+          return `<rect x="${sx}" y="${y + 18}" width="58" height="28" fill="${active ? segColor : palette.surface}" stroke="${palette.border}" stroke-width="2"/>`;
         })
         .join("");
 
       const techTspans = techLines
-        .map((line, li) => `<tspan x="250" dy="${li === 0 ? 0 : 16}">${escapeXml(line)}</tspan>`)
+        .map((line, li) => `<tspan x="284" dy="${li === 0 ? 0 : 17}">${escapeXml(line)}</tspan>`)
         .join("");
 
       return `
         <g>
-          <rect x="${padX}" y="${y}" width="${width - padX * 2}" height="${rowHeight - 10}" rx="8" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
-          <rect x="${padX}" y="${y}" width="4" height="${rowHeight - 10}" rx="2" fill="${accent}"/>
-          <text x="${padX + 18}" y="${y + 34}" font-family='${SANS_FONT}' font-size="13.5" font-weight="600" fill="${palette.text}">${escapeXml(layer.domainLabel)}</text>
+          <rect x="${padX}" y="${y}" width="${width - padX * 2}" height="${rowHeight - 12}" fill="${palette.surface}" stroke="${palette.border}" stroke-width="2.5"/>
+          <rect x="${padX}" y="${y}" width="8" height="${rowHeight - 12}" fill="${segColor}"/>
+          <text x="48" y="${y + 26}" font-family='${MONO_FONT}' font-size="11" font-weight="800" fill="${palette.muted}">LAYER ${String(layer.index).padStart(2, "0")}</text>
+          <text x="48" y="${y + 47}" font-family='${SANS_FONT}' font-size="14.5" font-weight="900" fill="${palette.text}">${escapeXml(layer.domainLabel)}</text>
 
-          <text x="250" y="${y + (techLines.length > 1 ? 25 : 34)}" font-family='${SANS_FONT}' font-size="12.5" font-weight="400" fill="${palette.muted}">
+          <line x1="266" y1="${y}" x2="266" y2="${y + rowHeight - 12}" stroke="${palette.border}" stroke-width="2"/>
+          <text x="284" y="${y + (techLines.length > 1 ? 27 : 37)}" font-family='${SANS_FONT}' font-size="13.5" font-weight="600" fill="${palette.text}">
             ${techTspans}
           </text>
 
+          <line x1="652" y1="${y}" x2="652" y2="${y + rowHeight - 12}" stroke="${palette.border}" stroke-width="2"/>
           ${segments}
-          <rect x="${width - padX - 188}" y="${y + 31}" width="160" height="18" rx="4" fill="${pillBg}"/>
-          <text x="${width - padX - 108}" y="${y + 43.5}" text-anchor="middle" font-family='${SANS_FONT}' font-size="10.5" font-weight="600" fill="${accent}">${escapeXml(depthMeta.label)}</text>
+          <text x="860" y="${y + 57}" text-anchor="end" font-family='${MONO_FONT}' font-size="10.5" font-weight="900" fill="${palette.text}">${escapeXml(depthMeta.full.toUpperCase())}</text>
         </g>
       `;
     })
@@ -693,7 +1188,7 @@ function buildMatrixPlotInner(state, palette, width) {
 }
 
 function renderInnerChartSvg(state, palette) {
-  const width = 880;
+  const width = 920;
   if (state.layout === "matrix") {
     const { inner, height } = buildMatrixPlotInner(state, palette, width);
     return {
@@ -701,38 +1196,37 @@ function renderInnerChartSvg(state, palette) {
       chartHeight: height,
     };
   }
-  const height = 530;
-  const inner = buildRadarPlotInner(state, palette, width, height);
+  const height = 592;
+  const inner = buildRadarPlotInner(state, palette, width, height, "sg-live");
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" aria-hidden="true">${inner}</svg>`,
     chartHeight: height,
   };
 }
 
-function renderStandaloneExportSvg(state, diag, palette) {
+function renderStandaloneExportSvg(state, palette) {
   const width = 920;
-  const headerH = 92;
-  const footerH = 48;
+  const headerH = 104;
+  const footerH = 44;
   const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
   const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
-  const safeTitle = state.title.length > 52 ? `${state.title.slice(0, 51)}…` : state.title;
+  const safeTitle = state.title.length > 56 ? `${state.title.slice(0, 55)}…` : state.title;
   const metaLine = `${state.org} · ${seniorLabel} · ${topoLabel}`;
-  const safeMeta = metaLine.length > 78 ? `${metaLine.slice(0, 77)}…` : metaLine;
-  const countsText = `${diag.coreCount} Core · ${diag.workCount} Working · ${diag.expoCount} Exposure`;
+  const safeMeta = metaLine.length > 86 ? `${metaLine.slice(0, 85)}…` : metaLine;
 
   let chartMarkup = "";
-  let chartH = 540;
+  let chartH = 592;
   if (state.layout === "matrix") {
-    const built = buildMatrixPlotInner(state, palette, 880);
+    const built = buildMatrixPlotInner(state, palette, width);
     chartMarkup = built.inner;
     chartH = built.height;
   } else {
-    chartH = 540;
-    chartMarkup = buildRadarPlotInner(state, palette, 880, chartH);
+    chartH = 592;
+    chartMarkup = buildRadarPlotInner(state, palette, width, chartH, "sg-exp");
   }
 
-  const totalH = headerH + chartH + footerH + 16;
-  const svgTitle = `Tech Stack Overview for ${state.title}`;
+  const totalH = headerH + chartH + footerH;
+  const svgTitle = `StackGraph Blueprint for ${state.title}`;
   const svgDesc = `${state.title} at ${state.org}: ${state.layers
     .map((l) => `${l.domainLabel} (${DEPTH_LABELS[l.depth].label}): ${l.tech}`)
     .join("; ")}.`;
@@ -743,40 +1237,46 @@ function renderStandaloneExportSvg(state, diag, palette) {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalH}" viewBox="0 0 ${width} ${totalH}" role="img" aria-labelledby="sg-svg-title sg-svg-desc">
   <title id="sg-svg-title">${escapeXml(svgTitle)}</title>
   <desc id="sg-svg-desc">${escapeXml(svgDesc)}</desc>
+  <defs>
+    <pattern id="sg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${palette.grid}" stroke-opacity="0.45" stroke-width="1"/>
+    </pattern>
+  </defs>
 
-  <!-- Clean Neutral Card Surface -->
-  <rect x="0.5" y="0.5" width="${width - 1}" height="${totalH - 1}" rx="12" fill="${palette.bg}" stroke="${palette.border}" stroke-width="1"/>
+  <!-- Canvas & Drafting Grid -->
+  <rect x="0" y="0" width="${width}" height="${totalH}" fill="${palette.bg}"/>
+  <rect x="0" y="${headerH}" width="${width}" height="${chartH}" fill="url(#sg-grid)"/>
 
-  <!-- Header -->
-  <text x="28" y="40" font-family='${SANS_FONT}' font-size="22" font-weight="700" fill="${palette.text}">${escapeXml(safeTitle)}</text>
-  <text x="28" y="65" font-family='${SANS_FONT}' font-size="13" font-weight="500" fill="${palette.muted}">${escapeXml(safeMeta)}</text>
-
-  <rect x="${width - 252}" y="28" width="224" height="30" rx="15" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
-  <text x="${width - 140}" y="47.5" text-anchor="middle" font-family='${SANS_FONT}' font-size="11.5" font-weight="600" fill="${palette.muted}">${escapeXml(countsText)}</text>
-
-  <line x1="0" y1="${headerH}" x2="${width}" y2="${headerH}" stroke="${palette.border}" stroke-width="1"/>
+  <!-- Architectural Title Block -->
+  <rect x="0" y="0" width="${width}" height="${headerH}" fill="${palette.surface}"/>
+  <line x1="0" y1="${headerH}" x2="${width}" y2="${headerH}" stroke="${palette.border}" stroke-width="3"/>
+  <text x="28" y="30" font-family='${MONO_FONT}' font-size="11" font-weight="800" letter-spacing="1.5" fill="${palette.core}">STACKGRAPH BLUEPRINT // SPECIFIC ROLE SPEC</text>
+  <text x="28" y="62" font-family='${SANS_FONT}' font-size="25" font-weight="900" fill="${palette.text}">${escapeXml(safeTitle.toUpperCase())}</text>
+  <text x="28" y="86" font-family='${MONO_FONT}' font-size="12.5" font-weight="600" fill="${palette.muted}">${escapeXml(safeMeta)}</text>
 
   <!-- Chart Plot -->
-  <g transform="translate(20, ${headerH + 8})">
+  <g transform="translate(0, ${headerH})">
     ${chartMarkup}
   </g>
 
-  <!-- Footer Legend -->
+  <!-- Footer Stamp -->
   <g transform="translate(0, ${totalH - footerH})">
-    <path d="M 1 0 H ${width - 1} V ${footerH - 12} A 11 11 0 0 1 ${width - 12} ${footerH - 1} H 12 A 11 11 0 0 1 1 ${footerH - 12} Z" fill="${palette.surface}"/>
-    <line x1="0" y1="0" x2="${width}" y2="0" stroke="${palette.border}" stroke-width="1"/>
+    <rect x="0" y="0" width="${width}" height="${footerH}" fill="${palette.surface}"/>
+    <line x1="0" y1="0" x2="${width}" y2="0" stroke="${palette.border}" stroke-width="3"/>
 
-    <rect x="28" y="18" width="11" height="11" rx="2" fill="${palette.core}"/>
-    <text x="46" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Core / Daily</text>
+    <rect x="28" y="16" width="11" height="11" fill="${palette.core}" stroke="${palette.border}" stroke-width="2"/>
+    <text x="46" y="26" font-family='${MONO_FONT}' font-size="11" font-weight="800" fill="${palette.text}">CORE</text>
 
-    <circle cx="144" cy="23.5" r="5" fill="${palette.bg}" stroke="${palette.work}" stroke-width="2.5"/>
-    <text x="157" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Working</text>
+    <circle cx="106" cy="21.5" r="5.5" fill="${palette.surface}" stroke="${palette.work}" stroke-width="3"/>
+    <text x="119" y="26" font-family='${MONO_FONT}' font-size="11" font-weight="800" fill="${palette.text}">WORKING</text>
 
-    <polygon points="234,17.5 240,23.5 234,29.5 228,23.5" fill="${palette.expo}"/>
-    <text x="247" y="27.5" font-family='${SANS_FONT}' font-size="12" font-weight="600" fill="${palette.muted}">Exposure</text>
+    <polygon points="202,15 208.5,21.5 202,28 195.5,21.5" fill="${palette.surfaceMuted}" stroke="${palette.border}" stroke-width="2"/>
+    <text x="216" y="26" font-family='${MONO_FONT}' font-size="11" font-weight="800" fill="${palette.text}">EXPOSURE</text>
 
-    <text x="${width - 28}" y="27.5" text-anchor="end" font-family='${SANS_FONT}' font-size="11" font-weight="500" fill="${palette.muted}">StackGraph</text>
+    <text x="${width - 28}" y="26" text-anchor="end" font-family='${MONO_FONT}' font-size="10.5" font-weight="700" fill="${palette.muted}">STACKGRAPH · MAKE IT SPECIFIC</text>
   </g>
+
+  <rect x="1.5" y="1.5" width="${width - 3}" height="${totalH - 3}" fill="none" stroke="${palette.border}" stroke-width="3"/>
 </svg>`,
   };
 }
@@ -814,59 +1314,103 @@ function sanitizeMermaidLabel(text) {
   return String(text ?? "")
     .replaceAll('"', "'")
     .replaceAll("`", "'")
+    .replaceAll("[", "(")
+    .replaceAll("]", ")")
+    .replaceAll("{", "(")
+    .replaceAll("}", ")")
     .replace(/[\r\n]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+const MERMAID_DOMAIN_SHORT = {
+  languages: "Languages",
+  frontend: "Frontend",
+  apis: "APIs",
+  data: "Data",
+  cloud: "Cloud",
+  delivery: "CI/CD",
+  quality: "Quality",
+  security: "Security",
+  mobile: "Mobile",
+  ai: "AI & ML",
+};
+
+function extractLeadTech(techText, maxLen = 16) {
+  const first = String(techText || "")
+    .split(/[,/|]+/)[0]
+    ?.trim();
+  if (!first || /^unspecified/i.test(first)) return "";
+  return first.length > maxLen ? `${first.slice(0, maxLen - 1).trimEnd()}…` : first;
+}
+
 function buildMermaidGraph(state, palette) {
   const seniorLabel = SENIORITY_LABELS[state.seniority] || state.seniority;
   const topoLabel = TOPOLOGY_LABELS[state.topology] || state.topology;
-  const roleLabel = sanitizeMermaidLabel(
-    `${state.title} — ${state.org} (${seniorLabel} · ${topoLabel})`
+  const headerRaw = state.org ? `${state.title} · ${state.org}` : state.title;
+  const shortTitle =
+    headerRaw.length > 56 ? `${headerRaw.slice(0, 55).trimEnd()}…` : headerRaw;
+  const titleText = sanitizeMermaidLabel(shortTitle);
+  const curveTitle = sanitizeMermaidLabel(
+    `${seniorLabel} · ${topoLabel} · 1=Exposure 2=Working 3=Core`
   );
 
   const lines = [
-    `%% Tech Stack Overview (Generated with StackGraph)`,
-    `flowchart LR`,
-    `  role["${roleLabel}"]:::role`,
+    `---`,
+    `title: "${titleText}"`,
+    `config:`,
+    `  theme: base`,
+    `  themeVariables:`,
+    `    background: "${palette.bg}"`,
+    `    primaryTextColor: "${palette.text}"`,
+    `    textColor: "${palette.text}"`,
+    `    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"`,
+    `    cScale0: "${palette.core}"`,
+    `    cScalePeer0: "${palette.core}"`,
+    `    radar:`,
+    `      axisColor: "${palette.border}"`,
+    `      axisStrokeWidth: 2`,
+    `      axisLabelFontSize: 11`,
+    `      curveOpacity: 0.25`,
+    `      curveStrokeWidth: 3.5`,
+    `      graticuleColor: "${palette.grid}"`,
+    `      graticuleStrokeWidth: 1.5`,
+    `      graticuleOpacity: 0.85`,
+    `      legendBoxSize: 12`,
+    `      legendFontSize: 11`,
+    `  radar:`,
+    `    width: 780`,
+    `    height: 580`,
+    `    marginTop: 65`,
+    `    marginRight: 130`,
+    `    marginBottom: 65`,
+    `    marginLeft: 130`,
+    `    axisScaleFactor: 0.86`,
+    `    axisLabelFactor: 1.12`,
+    `---`,
+    `radar-beta`,
   ];
 
-  const tiers = [
-    { depth: 3, id: "core", title: "Core / Daily", edge: "==>", cls: "core" },
-    { depth: 2, id: "working", title: "Working Knowledge", edge: "-->", cls: "working" },
-    { depth: 1, id: "exposure", title: "Exposure / Nice to Have", edge: "-.->", cls: "exposure" },
-  ];
+  const domainCounts = {};
+  const depthValues = [];
 
-  for (const tier of tiers) {
-    const items = state.layers.filter((l) => l.depth === tier.depth);
-    if (items.length === 0) continue;
+  state.layers.forEach((layer) => {
+    const id = `l${layer.index}`;
+    const base = MERMAID_DOMAIN_SHORT[layer.domain] || layer.domainShort;
+    domainCounts[base] = (domainCounts[base] || 0) + 1;
+    const domainPart = domainCounts[base] > 1 ? `${base} ${domainCounts[base]}` : base;
+    const leadTech = extractLeadTech(layer.tech, 16);
+    const label = sanitizeMermaidLabel(leadTech ? `${domainPart}: ${leadTech}` : domainPart);
+    depthValues.push(layer.depth);
+    lines.push(`  axis ${id}["${label}"]`);
+  });
 
-    lines.push("");
-    lines.push(`  subgraph ${tier.id}["${tier.title}"]`);
-    lines.push(`    direction TB`);
-    items.forEach((layer) => {
-      const nodeId = `l${layer.index}`;
-      const label = sanitizeMermaidLabel(`${layer.domainLabel}: ${layer.tech}`);
-      lines.push(`    ${nodeId}["${label}"]:::${tier.cls}`);
-    });
-    lines.push(`  end`);
-    lines.push(`  role ${tier.edge} ${tier.id}`);
-  }
-
-  lines.push("");
-  lines.push(
-    `  classDef role fill:${palette.text},stroke:${palette.border},color:${palette.bg},stroke-width:1.5px`
-  );
-  lines.push(
-    `  classDef core fill:${palette.coreSoft},stroke:${palette.core},color:${palette.text},stroke-width:2px`
-  );
-  lines.push(
-    `  classDef working fill:${palette.workSoft},stroke:${palette.work},color:${palette.text},stroke-width:1.5px`
-  );
-  lines.push(
-    `  classDef exposure fill:${palette.expoSoft},stroke:${palette.expo},color:${palette.muted},stroke-width:1px,stroke-dasharray: 4 4`
-  );
+  lines.push(`  curve stack["${curveTitle}"]{${depthValues.join(", ")}}`);
+  lines.push(`  graticule polygon`);
+  lines.push(`  max 3`);
+  lines.push(`  min 0`);
+  lines.push(`  ticks 3`);
+  lines.push(`  showLegend true`);
 
   return lines.join("\n");
 }
@@ -931,7 +1475,9 @@ function renderScopeBoundary(state) {
 // ==========================================================================
 
 function renderAll() {
-  normalizeLayerCards();
+  const currentDiscipline = document.getElementById("role-discipline")?.value || "frontend-systems";
+  syncTechDatalists(currentDiscipline);
+  normalizeLayerCards(currentDiscipline);
   const state = readState();
   const diag = evaluateSpecificity(state);
   const palette = EXPORT_PALETTES[state.exportTheme];
@@ -955,7 +1501,7 @@ function renderAll() {
   }
 
   // Update standalone SVG & Mermaid outputs
-  const standalone = renderStandaloneExportSvg(state, diag, palette);
+  const standalone = renderStandaloneExportSvg(state, palette);
   lastRenderedSvg = standalone.svg;
   lastRenderedMermaid = buildMermaidGraph(state, palette);
 
@@ -965,23 +1511,20 @@ function renderAll() {
   if (exportCard) {
     exportCard.dataset.exportTheme = state.exportTheme;
   }
-  if (cardTitleEl) cardTitleEl.textContent = state.title;
+  if (cardTitleEl) cardTitleEl.textContent = state.title.toUpperCase();
   if (cardMetaEl) cardMetaEl.textContent = `${state.org} · ${seniorLabel} · ${topoLabel}`;
-  if (cardCountsEl) {
-    cardCountsEl.textContent = `${diag.coreCount} Core · ${diag.workCount} Working · ${diag.expoCount} Exposure`;
-  }
   if (cardChartEl) {
     const innerChart = renderInnerChartSvg(state, palette);
     cardChartEl.innerHTML = innerChart.svg;
   }
 
-  // Match canvas aspect ratio to active layout
+  // Paint live canvas: HTML-in-Canvas where supported, native 2D Canvas fallback otherwise
   if (graphCanvas) {
-    graphCanvas.style.setProperty("--export-ratio", `${standalone.width} / ${standalone.height}`);
     if (supportsHtmlInCanvas) {
+      graphCanvas.style.setProperty("--export-ratio", `${standalone.width} / ${standalone.height}`);
       graphCanvas.requestPaint();
     } else {
-      paintFallbackCanvas();
+      drawFallbackCanvas2D(state, palette);
     }
   }
 
@@ -992,8 +1535,7 @@ function renderAll() {
     mermaidPreviewEl.textContent = lastRenderedMermaid;
   }
   if (graphCaption) {
-    const engineNote = supportsHtmlInCanvas ? "HTML-in-Canvas" : "Canvas preview";
-    graphCaption.textContent = `${engineNote} (${state.layout === "matrix" ? "Matrix" : "Radar"}, ${state.exportTheme} card) for ${state.title} — ${state.org}.`;
+    graphCaption.textContent = `${state.layout === "matrix" ? "Matrix" : "Radar"} preview (${state.exportTheme} card) for ${state.title} — ${state.org}.`;
   }
 
   syncExportDialog(state);
@@ -1005,41 +1547,15 @@ function renderAll() {
 
 function exportCanvasToPngBlob() {
   return new Promise((resolve, reject) => {
-    // When HTML-in-Canvas is active, export directly from the live drawable canvas
-    if (supportsHtmlInCanvas && graphCanvas && graphCanvas.width > 0 && graphCanvas.height > 0) {
+    // Export directly from the live canvas (works for both HTML-in-Canvas and 2D Canvas fallback)
+    if (graphCanvas && graphCanvas.width > 0 && graphCanvas.height > 0) {
       graphCanvas.toBlob((blob) => {
         if (blob) resolve(blob);
         else reject(new Error("Canvas toBlob returned null"));
       }, "image/png");
       return;
     }
-
-    // Fallback: crisp 2x export from the neutral standalone SVG via offscreen canvas
-    const blob = new Blob([lastRenderedSvg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      const scale = 2;
-      const w = img.naturalWidth || 920;
-      const h = img.naturalHeight || 700;
-      const offscreen = document.createElement("canvas");
-      offscreen.width = w * scale;
-      offscreen.height = h * scale;
-      const ctx = offscreen.getContext("2d");
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-
-      offscreen.toBlob((pngBlob) => {
-        if (pngBlob) resolve(pngBlob);
-        else reject(new Error("Offscreen canvas toBlob returned null"));
-      }, "image/png");
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("SVG image decode failed"));
-    };
-    img.src = url;
+    reject(new Error("Canvas is not ready"));
   });
 }
 
@@ -1199,6 +1715,18 @@ document.body.addEventListener("htmx:after:swap", (event) => {
   }
 });
 
+// Fallback Update Graph button (shown when HTML-in-Canvas is not supported)
+updateGraphBtn?.addEventListener("click", () => {
+  if (form && !form.checkValidity()) {
+    form.reportValidity();
+    form.querySelector(":invalid")?.focus();
+    return;
+  }
+  renderAll();
+  graphPreviewSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+  announce(`Updated graph preview for ${readState().title}.`);
+});
+
 // Export buttons
 document.getElementById("download-svg-btn")?.addEventListener("click", downloadSvg);
 document.getElementById("download-png-btn")?.addEventListener("click", downloadPng);
@@ -1229,3 +1757,4 @@ exportDialog?.addEventListener("click", (event) => {
 
 // Initial boot
 renderAll();
+loadStackOptions();
