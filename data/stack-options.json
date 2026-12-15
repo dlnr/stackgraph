@@ -293,6 +293,45 @@
         "EAS Build, Release Trains, Feature Flags"
       ]
     },
+    "ai-engineer": {
+      "ai": [
+        "LLM APIs (Gemini / Claude / OpenAI), Structured Outputs, Tool Calling, Agents",
+        "Vercel AI SDK / Google GenAI SDK / Anthropic SDK, Multi-Step Workflows",
+        "LangGraph / CrewAI / PydanticAI, Agent State & Human-in-the-Loop",
+        "MCP (Model Context Protocol) Servers & Clients, Function Calling",
+        "Context Engineering, Prompt Versioning, Hybrid Retrieval (RAG)",
+        "Multimodal Pipelines (Vision, Audio, Document Parsing / OCR)"
+      ],
+      "languages": [
+        "Python 3.13 (FastAPI, Pydantic, AsyncIO) or TypeScript 5 (Zod, Node.js 22)",
+        "TypeScript 5, Next.js / Hono, Streaming Edge Runtimes",
+        "Python 3.13, uv, Pydantic, Async HTTP & Queue Workers"
+      ],
+      "quality": [
+        "LLM Evals (Promptfoo / Braintrust / LangSmith), Golden Datasets",
+        "LLM Tracing & Cost Telemetry (Langfuse / OpenTelemetry / Arize Phoenix)",
+        "LLM-as-a-Judge Rubrics, Regression CI Gates, Latency (TTFT / P95)"
+      ],
+      "data": [
+        "PostgreSQL + pgvector, Hybrid Search (BM25 + Embeddings), Reranking",
+        "Qdrant / Weaviate / Pinecone, Document Chunking & Indexing Pipelines",
+        "Redis Semantic Caching, Conversation State & Memory Stores"
+      ],
+      "apis": [
+        "Streaming SSE, MCP Servers, Async Workflows, Model Routing & Fallbacks",
+        "FastAPI / OpenAPI, Webhook Triggers, Long-Running Background Jobs (Temporal / Inngest)",
+        "AI Gateways (LiteLLM / Cloudflare AI Gateway), Retries & Rate Limits"
+      ],
+      "security": [
+        "Prompt Injection Defenses, PII Redaction, Output Guardrails, Token Budgets",
+        "Tool Permission Boundaries, Least-Privilege Sandboxing, Audit Trails",
+        "Data Privacy / Zero-Data-Retention APIs, Tenant Isolation"
+      ],
+      "delivery": [
+        "GitHub Actions Eval Gates, Prompt & Config Rollouts, Feature Flags",
+        "Docker, Cloud Run / Fly.io / AWS Lambda, Preview Environments"
+      ]
+    },
     "ai-ml-systems": {
       "ai": [
         "vLLM, Triton Inference Server, GPU Serving, Latency Tuning",

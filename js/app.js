@@ -75,6 +75,10 @@ const DISCIPLINE_SCOPE = {
     owns: "native client architecture, offline-first persistence, accessibility, and store releases",
     excludes: "backend database clusters or cloud infrastructure administration",
   },
+  "ai-engineer": {
+    owns: "applied LLM workflows, agent orchestration, evaluation harnesses, retrieval quality, and structured tool integrations",
+    excludes: "pre-training foundation models from scratch, CUDA kernel engineering, or managing bare-metal GPU clusters",
+  },
   "ai-ml-systems": {
     owns: "model serving, evaluation harnesses, inference latency, and retrieval pipelines",
     excludes: "general frontend styling or unrelated CRUD back-office apps",
