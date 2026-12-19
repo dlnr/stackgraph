@@ -173,6 +173,12 @@ const roleScopeNote = document.getElementById("role-scope-note");
 const updateGraphBtn = document.getElementById("update-graph-btn");
 const graphPreviewSection = document.getElementById("graph-preview");
 const exportDialog = document.getElementById("export-dialog");
+const techPickerDialog = document.getElementById("tech-picker-dialog");
+const techPickerTitleEl = document.getElementById("tech-picker-title");
+const techPickerContextEl = document.getElementById("tech-picker-context");
+const techPickerOptionsEl = document.getElementById("tech-picker-options");
+const techPickerSummaryEl = document.getElementById("tech-picker-summary");
+const techPickerClearBtn = document.getElementById("tech-picker-clear-btn");
 const techDatalistsEl = document.getElementById("tech-datalists");
 const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
 const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -181,6 +187,7 @@ let lastRenderedSvg = "";
 let lastRenderedMermaid = "";
 let stackOptionsCatalog = null;
 let activeDatalistRole = "";
+let activeTechPickerCard = null;
 
 // ==========================================================================
 // Website Theme Management (dark-mode-toggle two-state pattern)
@@ -245,18 +252,28 @@ document.getElementById("theme-toggle")?.addEventListener("click", toggleColorSc
 // Dialog closedby="any" Fallback for Browsers Without Native Support
 // ==========================================================================
 
-if (exportDialog && !("closedBy" in HTMLDialogElement.prototype)) {
-  exportDialog.addEventListener("click", (event) => {
-    if (event.target !== exportDialog) return;
-    const rect = exportDialog.getBoundingClientRect();
-    const isDialogContent =
-      rect.top <= event.clientY &&
-      event.clientY <= rect.top + rect.height &&
-      rect.left <= event.clientX &&
-      event.clientX <= rect.left + rect.width;
-    if (!isDialogContent) {
-      exportDialog.close();
-    }
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  const isOutsideDialog = (event, dialog) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  };
+
+  document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (event) => {
+      pressedOutside = isOutsideDialog(event, dialog);
+    });
+    dialog.addEventListener("pointerup", (event) => {
+      if (pressedOutside && isOutsideDialog(event, dialog)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    });
   });
 }
 
@@ -309,23 +326,6 @@ function drawFallbackCanvas2D(state, palette) {
   // Outer drafting-paper / carbon canvas background
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, totalH);
-
-  // 24px technical drafting grid across chart body
-  ctx.save();
-  ctx.strokeStyle = palette.grid;
-  ctx.globalAlpha = 0.45;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let gx = 0; gx <= width; gx += 24) {
-    ctx.moveTo(gx, headerH);
-    ctx.lineTo(gx, totalH - footerH);
-  }
-  for (let gy = headerH; gy <= totalH - footerH; gy += 24) {
-    ctx.moveTo(0, gy);
-    ctx.lineTo(width, gy);
-  }
-  ctx.stroke();
-  ctx.restore();
 
   // Architectural Title Block
   ctx.fillStyle = palette.surface;
@@ -799,6 +799,101 @@ function getOptionsForRoleDomain(discipline, domain) {
   return [...new Set([...roleSpecific, ...domainGeneral])];
 }
 
+function splitTechTokens(text) {
+  const tokens = [];
+  let current = "";
+  let parenDepth = 0;
+  for (const ch of String(text || "")) {
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")" && parenDepth > 0) parenDepth -= 1;
+    if (ch === "," && parenDepth === 0) {
+      const trimmed = current.trim();
+      if (trimmed) tokens.push(trimmed);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  const trailing = current.trim();
+  if (trailing) tokens.push(trailing);
+  return tokens;
+}
+
+function getPopularTechChoices(discipline, domain, currentValue) {
+  const seen = new Map();
+  const addToken = (raw) => {
+    const clean = String(raw || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) seen.set(key, clean);
+  };
+
+  getOptionsForRoleDomain(discipline, domain).forEach((bundle) => {
+    splitTechTokens(bundle).forEach(addToken);
+  });
+
+  // Preserve any custom tools already typed in the input so the user can toggle them too
+  splitTechTokens(currentValue).forEach(addToken);
+
+  return [...seen.values()];
+}
+
+function updateTechPickerSummary() {
+  if (!techPickerOptionsEl || !techPickerSummaryEl) return;
+  const selected = [...techPickerOptionsEl.querySelectorAll('input[type="checkbox"]:checked')].map(
+    (cb) => cb.value
+  );
+  const joined = selected.join(", ");
+  const maxLen = Number(activeTechPickerCard?.querySelector('input[name="layer_tech"]')?.maxLength || 120);
+  techPickerSummaryEl.textContent =
+    selected.length > 0
+      ? `${selected.length} selected · ${joined.length}/${maxLen} chars`
+      : "No options selected";
+  techPickerSummaryEl.dataset.overLimit = String(joined.length > maxLen);
+}
+
+function openTechPickerForCard(card) {
+  if (!techPickerDialog || !techPickerOptionsEl || !card) return;
+  activeTechPickerCard = card;
+
+  const discipline = document.getElementById("role-discipline")?.value || "frontend-systems";
+  const domain = card.querySelector('select[name="layer_domain"]')?.value || "languages";
+  const domainLabel = DOMAIN_META[domain]?.label || domain;
+  const layerLabel = card.querySelector("[data-layer-index]")?.textContent || "Layer";
+  const techInput = card.querySelector('input[name="layer_tech"]');
+  const currentValue = techInput?.value || "";
+  const currentKeys = new Set(splitTechTokens(currentValue).map((t) => t.toLowerCase()));
+  const choices = getPopularTechChoices(discipline, domain, currentValue);
+
+  if (techPickerTitleEl) {
+    techPickerTitleEl.textContent = `${layerLabel}: ${domainLabel}`;
+  }
+  if (techPickerContextEl) {
+    techPickerContextEl.textContent =
+      "Check the popular tools and technologies to include in this layer, then apply.";
+  }
+
+  const fragment = document.createDocumentFragment();
+  choices.forEach((item, idx) => {
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.name = "popular_tech";
+    checkbox.value = item;
+    checkbox.checked = currentKeys.has(item.toLowerCase());
+    if (idx === 0) checkbox.autofocus = true;
+
+    const span = document.createElement("span");
+    span.textContent = item;
+
+    label.append(checkbox, span);
+    fragment.append(label);
+  });
+
+  techPickerOptionsEl.replaceChildren(fragment);
+  updateTechPickerSummary();
+}
+
 function syncTechDatalists(discipline) {
   if (!techDatalistsEl || !stackOptionsCatalog) return;
   if (activeDatalistRole === discipline) return;
@@ -866,7 +961,10 @@ function normalizeLayerCards(discipline) {
     }
 
     const domainSelect = card.querySelector('select[name="layer_domain"]');
-    const domainLabel = domainSelect?.closest(".field")?.querySelector("label");
+    const domainField = domainSelect?.closest(".field");
+    const domainLabel = domainField?.querySelector("label");
+    const domain = domainSelect?.value || "languages";
+    const domainMetaLabel = DOMAIN_META[domain]?.label || domain;
     if (domainSelect) {
       const id = `layer-domain-${num}`;
       domainSelect.id = id;
@@ -874,19 +972,38 @@ function normalizeLayerCards(discipline) {
     }
 
     const techInput = card.querySelector('input[name="layer_tech"]');
-    const techLabel = techInput?.closest(".field")?.querySelector("label");
+    const techField = techInput?.closest(".field");
+    const techLabel = techField?.querySelector("label");
     if (techInput) {
       const id = `layer-tech-${num}`;
       techInput.id = id;
       if (techLabel) techLabel.setAttribute("for", id);
 
-      const domain = domainSelect?.value || "languages";
       if (stackOptionsCatalog) {
         techInput.setAttribute("list", `tech-suggestions-${domain}`);
         const topOption = getOptionsForRoleDomain(activeRole, domain)[0];
         if (topOption) {
           techInput.placeholder = `e.g. ${topOption}`;
         }
+      }
+
+      if (techField && techPickerDialog) {
+        let pickerBtn = card.querySelector("[data-open-tech-picker]");
+        if (!pickerBtn) {
+          pickerBtn = document.createElement("button");
+          pickerBtn.type = "button";
+          pickerBtn.setAttribute("commandfor", "tech-picker-dialog");
+          pickerBtn.setAttribute("command", "show-modal");
+          pickerBtn.setAttribute("data-open-tech-picker", "");
+          pickerBtn.textContent = "Pick Popular Stack";
+        }
+        if (pickerBtn.parentElement !== techField) {
+          techField.append(pickerBtn);
+        }
+        pickerBtn.setAttribute(
+          "aria-label",
+          `Select popular tech stack for Layer ${padded} (${domainMetaLabel})`
+        );
       }
     }
 
@@ -1192,15 +1309,9 @@ function renderStandaloneExportSvg(state, palette) {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalH}" viewBox="0 0 ${width} ${totalH}" role="img" aria-labelledby="sg-svg-title sg-svg-desc">
   <title id="sg-svg-title">${escapeXml(svgTitle)}</title>
   <desc id="sg-svg-desc">${escapeXml(svgDesc)}</desc>
-  <defs>
-    <pattern id="sg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${palette.grid}" stroke-opacity="0.45" stroke-width="1"/>
-    </pattern>
-  </defs>
 
-  <!-- Canvas & Drafting Grid -->
+  <!-- Canvas Background -->
   <rect x="0" y="0" width="${width}" height="${totalH}" fill="${palette.bg}"/>
-  <rect x="0" y="${headerH}" width="${width}" height="${chartH}" fill="url(#sg-grid)"/>
 
   <!-- Architectural Title Block -->
   <rect x="0" y="0" width="${width}" height="${headerH}" fill="${palette.surface}"/>
@@ -1595,6 +1706,13 @@ form?.addEventListener("submit", (event) => {
 });
 
 layersContainer?.addEventListener("click", (event) => {
+  const pickerBtn = event.target.closest("[data-open-tech-picker]");
+  if (pickerBtn) {
+    const card = pickerBtn.closest("[data-layer-card]");
+    openTechPickerForCard(card);
+    return;
+  }
+
   const btn = event.target.closest("[data-remove-layer]");
   if (!btn) return;
   const cards = layersContainer.querySelectorAll("[data-layer-card]");
@@ -1606,6 +1724,46 @@ layersContainer?.addEventListener("click", (event) => {
   card?.remove();
   renderAll();
   announce("Removed stack layer.");
+});
+
+techPickerOptionsEl?.addEventListener("change", updateTechPickerSummary);
+
+techPickerClearBtn?.addEventListener("click", () => {
+  techPickerOptionsEl?.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
+    cb.checked = false;
+  });
+  updateTechPickerSummary();
+});
+
+techPickerDialog?.addEventListener("close", () => {
+  const action = techPickerDialog.returnValue;
+  techPickerDialog.returnValue = "";
+
+  if (action === "apply" && activeTechPickerCard) {
+    const techInput = activeTechPickerCard.querySelector('input[name="layer_tech"]');
+    const selected = [
+      ...(techPickerOptionsEl?.querySelectorAll('input[type="checkbox"]:checked') || []),
+    ].map((cb) => cb.value);
+
+    if (techInput) {
+      const maxLen = Number(techInput.maxLength || 120);
+      let nextVal = "";
+      for (const item of selected) {
+        const candidate = nextVal ? `${nextVal}, ${item}` : item;
+        if (candidate.length <= maxLen) nextVal = candidate;
+        else if (!nextVal) nextVal = item.slice(0, maxLen);
+      }
+      techInput.value = nextVal;
+      renderAll();
+      const layerLabel = activeTechPickerCard.querySelector("[data-layer-index]")?.textContent || "Layer";
+      announce(
+        selected.length > 0
+          ? `Updated ${layerLabel} stack with ${selected.length} selected options.`
+          : `Cleared ${layerLabel} stack selection.`
+      );
+    }
+  }
+  activeTechPickerCard = null;
 });
 
 // HTMX v4 lifecycle hook: sync preset metadata & normalize new layer rows

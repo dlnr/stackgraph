@@ -860,9 +860,9 @@ select {
   background: var(--surface-muted);
   border: var(--border-thin) solid var(--ink);
   box-shadow: var(--shadow-sm);
-  padding: var(--space-sm);
+  padding: var(--space-md);
   display: grid;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 
   & > header {
     display: flex;
@@ -879,6 +879,23 @@ select {
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
+  }
+
+  /* Full-width stacked fields so domain labels and tech lists have room to breathe */
+  & .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-sm);
+  }
+
+  & [data-open-tech-picker] {
+    justify-self: start;
+    margin-block-start: var(--space-xs);
+    min-height: 44px;
+    padding: var(--space-2xs) var(--space-sm);
+    font-size: 0.78rem;
+    --_bg: var(--surface);
+    --_ink: var(--ink);
   }
 
   /* Nested depth radio group */
@@ -1083,10 +1100,6 @@ figure {
   display: grid;
   grid-template-rows: auto 1fr auto;
   background-color: var(--card-canvas);
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--card-grid) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--card-grid) 45%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
   color: var(--card-text);
   border: 3px solid var(--card-border);
   border-radius: 0;
@@ -1339,9 +1352,15 @@ dialog {
   box-shadow: var(--shadow-lg);
   overflow: auto;
 
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
   &::backdrop {
     background: rgb(0 0 0 / 0.65);
     backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   & > header {
@@ -1370,10 +1389,100 @@ dialog {
     }
   }
 
-  & > section {
+  & > section,
+  & > form {
     padding: var(--space-md);
     display: grid;
     gap: var(--space-md);
+  }
+
+  & > form {
+    & > p {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+
+    & fieldset {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      gap: var(--space-xs);
+
+      & > legend {
+        background: transparent;
+        color: var(--ink);
+        border: 0;
+        padding: 0;
+        font-size: 0.82rem;
+        margin-block-end: var(--space-2xs);
+      }
+    }
+
+    & > footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-block-start: var(--border-thin) solid var(--ink);
+      padding-block-start: var(--space-sm);
+
+      & output {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--ink-muted);
+
+        &[data-over-limit="true"] {
+          color: var(--accent);
+        }
+      }
+    }
+  }
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-xs);
+
+  & > label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 44px;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--surface-muted);
+    border: var(--border-thin) solid var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+
+    & input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background: var(--surface);
+    }
+
+    &:has(input[type="checkbox"]:checked) {
+      background: var(--ink);
+      color: var(--canvas);
+      box-shadow: inset 0 -4px 0 var(--accent);
+    }
+
+    &:has(input[type="checkbox"]:focus-visible) {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -1421,6 +1530,7 @@ dialog {
 
   select option:checked,
   .radio-row > label:has(input[type="radio"]:checked),
+  .checkbox-grid > label:has(input[type="checkbox"]:checked),
   .preset-bar > nav button[aria-pressed="true"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;

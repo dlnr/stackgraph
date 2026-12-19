@@ -17,9 +17,9 @@
   <meta name="author" content="Niels Roozemond">
   <meta name="htmx-config" content='{"defaultSwap":"innerMorph"}'>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./css/styles.css?v=8">
+  <link rel="stylesheet" href="./css/styles.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1" integrity="sha384-Qp9rdC8H7EqOoX+nR0P3RPG2Noji+qdwJlGpfzwQJsfOpp3sGwIdSP9xO3+UlEhn" crossorigin="anonymous" defer></script>
-  <script type="module" src="./js/app.js?v=12"></script>
+  <script type="module" src="./js/app.js?v=15"></script>
 </head>
 <body>
   <a href="#main-heading" class="skip-link">Skip to main content</a>
@@ -672,6 +672,29 @@
         </div>
       </div>
     </section>
+  </dialog>
+
+  <!-- Popular Tech Stack Picker Modal Dialog (Declarative Invokers + closedby="any") -->
+  <dialog id="tech-picker-dialog" closedby="any" aria-labelledby="tech-picker-title">
+    <header>
+      <h2 id="tech-picker-title">Select Popular Tech Stack</h2>
+      <button type="button" commandfor="tech-picker-dialog" command="close">Close</button>
+    </header>
+    <form method="dialog" id="tech-picker-form">
+      <p id="tech-picker-context"></p>
+      <fieldset>
+        <legend>Popular options for this domain</legend>
+        <div id="tech-picker-options" class="checkbox-grid"></div>
+      </fieldset>
+      <footer>
+        <output id="tech-picker-summary" aria-live="polite"></output>
+        <div class="form-actions">
+          <button type="button" id="tech-picker-clear-btn">Clear</button>
+          <button type="submit" value="cancel">Cancel</button>
+          <button type="submit" value="apply" data-variant="primary">Apply Selection</button>
+        </div>
+      </footer>
+    </form>
   </dialog>
 
   <!-- Populated dynamically from ./data/stack-options.json -->
